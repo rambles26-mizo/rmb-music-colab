@@ -28,7 +28,25 @@ Audio is streamed by the studio server itself, from the same origin as the page,
 
 Keyboard: `Space` play / pause, `Ctrl/⌘ + Enter` generate (anywhere in the Song Builder), `Esc` closes the monitor.
 
-**Presets:** built-in chips (incl. *Anime J-Pop Rock*, 168 BPM, E major, female, Japanese) plus your own: **+ Save preset** stores style, BPM, key, meter, voice, language, mode and Lock-to-plan in this browser; × deletes one.
+**Presets:** 19 built-in chips, filtered by a compact category bar (All · Pop & Folk · Rock & Metal · Electronic · Hip-Hop & R&B · Asian · Instrumental; the choice is remembered). Each one sets the style prompt, BPM, key, voice and language; none names an artist.
+
+| Preset | BPM | Key | Voice / language |
+|---|---|---|---|
+| Thai Pop-Rock · Anime Rock Ballad · Anime J-Pop Rock (168, E major) · Synthwave · 1990s EDM 140 · Punk Rock · Japanese Anime BGM · Lo-Fi Chill · Cinematic Trailer | | | (original set) |
+| Nu-Metal | 102 | D minor | male · EN |
+| Heavy Metal | 145 | E minor | male · EN |
+| K-Pop Dance | 124 | A minor | female · KO |
+| Japanese City Pop | 112 | B♭ major | female · JA |
+| Modern Luk Thung | 120 | G major | female · TH |
+| Neo-Soul R&B | 88 | E♭ major | female · EN |
+| Trap / Hip-Hop | 140 | F♯ minor | male · EN |
+| Liquid Drum & Bass | 174 | C minor | female · EN |
+| Acoustic Folk Ballad | 92 | G major | male · EN |
+| Ambient Piano | 70 | D major | instrumental |
+
+Your own presets sit after them: **+ Save preset** stores style, BPM, key, meter, voice, language, mode and Lock-to-plan in this browser; × deletes one.
+
+**Favorites:** ☆ on a track stars it (amber ★). **All | ★ Favorites (N)** next to search shows only starred tracks. Stars are stored on Drive in `RMB_Music_Output/.favorites.json`, so they survive Colab restarts and show up in any browser.
 
 **Mastering** (Advanced): *Clean ending* (on by default) trims the silent tail (below −45 dB, keeping 0.6 s of natural decay) and fades the last 1.5 s; *Loudness normalize* runs ffmpeg `loudnorm` to −14 LUFS / −1 dBTP. Both run once on disk after the render, in the same pass as the FLAC → WAV conversion.
 
@@ -92,6 +110,8 @@ Paste a [Google AI Studio API key](https://aistudio.google.com/apikey) (kept in 
 | **A · Idea / reference → Full Track** | Optionally paste a **reference**: an artist, a song title or a **YouTube link**. Gemini acts as a style and structure translator: it works out the reference's genre, era, vocal timbre, signature instruments, energy arc, BPM, key and section order, writes them as descriptive tags, and writes **original** lyrics in that structure (never the reference's lyrics, title or names; names it identifies are also stripped from the caption in the browser). A YouTube link (public videos only) is sent to Gemini as a video part (`file_data.file_uri`), so Gemini actually listens to it; Google's free tier allows 8 hours of YouTube video per day. A name or title is matched from Gemini's own knowledge, and the result says which of the two happened (🎧 / 🧠). Then type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`), or leave it empty with a reference. Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the Song Builder; tick **Generate right after** to queue the song straight away. **Undo** restores the previous song. |
 | **B · Polish Lyrics** | Sends the lyrics in the editor (with the style and BPM for context) and gets back a version with balanced syllable counts, better rhyme and correct section tags. You see a preview first, then **Use polished lyrics**. |
 
+**Status pill:** the composer header (and a small *Gemini* light in the top bar) shows **● Gemini Online** (lime), **● Checking…** (amber), **● Invalid key** or **● Offline** (red) and **● No API key** (grey). The key is checked on page load, 0.7 s after you paste or edit it, on **List**, and when the network comes back, with `GET /v1beta/models`. That call costs no tokens. The key is sent in the `x-goog-api-key` header rather than in the URL, so it never appears in URLs or history.
+
 It calls `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `responseMimeType: application/json` and a response schema.
 The default model is `gemini-2.5-flash`. Google now serves 2.5 models only to accounts that already used them, so if your key gets "not found", the composer retries once with `gemini-3.8-flash` and tells you. **List** shows every model your key can use.
 
@@ -117,6 +137,7 @@ MyDrive/ComfyUI/
 |---|---|
 | `MyDrive/ComfyUI/RMB_Music_Source/ace_music_v1_flash_int8_convrot.safetensors` | The model (6.92 GB, downloaded once, symlinked into `ComfyUI/models/checkpoints/`) |
 | `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full Song Builder state (used by *Reuse prompt & seed*) |
+| `MyDrive/ComfyUI/RMB_Music_Output/.favorites.json` | Starred track file names (`{"favorites": [...]}`) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.trash/` | Songs you delete in the studio (empty it yourself in Drive) |
 
 ## Audio-to-audio: what's possible (checked in ComfyUI's source, 2026-12-13)
@@ -194,7 +215,8 @@ Lyrics:
 | DELETE | `/api/jobs/{prompt_id}` | Remove from queue or interrupt |
 | POST | `/api/interrupt` | Stop whatever is running |
 | GET | `/api/queue` | Raw ComfyUI queue |
-| GET | `/api/library` | Tracks in the Drive output folder |
+| GET | `/api/library` (alias `/api/tracks`) | Tracks in the Drive output folder, each with `"favorite": true/false` |
+| POST | `/api/tracks/favorite` | `{"filename": "...", "favorite": true}` stars / unstars a track (saved in `.favorites.json`) |
 | GET | `/api/library/{name}/audio[?download=true]` | Stream / download a track (Range requests supported) |
 | GET | `/api/library/{name}/peaks` | 600-point waveform overview (computed once with ffmpeg, cached in the `.json`) |
 | POST | `/api/free` | Ask ComfyUI to free its cache and unload the model when idle (`{"unload": false}` keeps the model) |

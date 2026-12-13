@@ -37,6 +37,9 @@
         <button type="button" data-theme-set="punk" role="radio" data-i18n="themePunk">Neon Punk</button>
         <button type="button" data-theme-set="light" role="radio" data-i18n="themeLight">Light</button>
       </div>
+      <button class="gm-mini" id="gm-mini" type="button" data-state="none" data-i18n-title="gmMiniTip" title="Gemini AI Composer">
+        <i class="dot"></i><span>Gemini</span>
+      </button>
       <button class="btn btn-ghost" id="monitor-btn" type="button" aria-controls="monitor" aria-expanded="false">
         <span class="led led-mini" id="monitor-led"></span><span data-i18n="monitor">Monitor &amp; Log</span>
       </button>
@@ -46,7 +49,7 @@
   <main class="studio">
     <!-- ======================= LEFT: SONG BUILDER ======================= -->
     <form class="col col-builder" id="builder" autocomplete="off" novalidate>
-      <section class="card">
+      <section class="card builder-card" id="builder-card">
         <div class="card-head">
           <h2 class="title-magenta" data-i18n="builder">Song Builder</h2>
           <span class="node-hint">→ ComfyUI #2 · #3 · #4 · #5 · #10 · #13</span>
@@ -65,6 +68,7 @@
         <div class="group">
           <label class="label" for="style" data-i18n="style">Style &amp; sound</label>
           <textarea id="style" rows="3" data-i18n-ph="stylePh" placeholder="Genre, mood, instruments, vocal tone, production…"></textarea>
+          <div class="seg seg-sm preset-cats" id="preset-cats" role="tablist"></div>
           <div class="chips" id="presets"></div>
           <div class="inline preset-save" id="preset-save" hidden>
             <input id="preset-name" type="text" maxlength="32" data-i18n-ph="presetNamePh" placeholder="Preset name">
@@ -132,6 +136,7 @@
             <span class="spark" aria-hidden="true">✦</span>
             <b data-i18n="composer">Gemini AI Composer</b>
             <small data-i18n="composerSub">idea → full song, or polish lyrics</small>
+            <span class="gm-pill" id="gm-pill" data-state="none"><i class="dot"></i><span id="gm-pill-text">No API key</span></span>
           </summary>
           <div class="composer-body">
             <div class="row-2">
@@ -360,6 +365,10 @@
         <div class="tab-pane" id="pane-tracks">
           <div class="inline wrap pane-tools">
             <input id="search" type="search" data-i18n-ph="search" placeholder="Search tracks…">
+            <div class="seg seg-sm" id="fav-filter">
+              <button type="button" class="on" data-fav="all" data-i18n="all">All</button>
+              <button type="button" data-fav="fav">★ <span data-i18n="favorites">Favorites</span> (<span id="n-fav">0</span>)</button>
+            </div>
             <button type="button" class="btn btn-ghost btn-sm" id="refresh" data-i18n="refresh">Refresh</button>
           </div>
           <ol class="tracks" id="tracks"></ol>

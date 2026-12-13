@@ -76,6 +76,10 @@
       s1: "Loading model into GPU", s2: "Writing score & plan", s3: "Composing music tokens", s4: "Generating audio",
       s5: "Decoding waveform", s6: "Mastering & saving to Drive", sQueue: "Waiting in queue", sStep: "step", sTokens: "tokens",
       varOf: "Variation", of: "of", skipped: "skipped",
+      gmOnline: "Gemini Online", gmChecking: "Checking…", gmNoKey: "No API key", gmInvalid: "Invalid key", gmOffline: "Offline",
+      gmMiniTip: "Gemini AI Composer status: click to open", favorites: "Favorites", favEmpty: "No starred tracks yet. Tap ☆ on a track to keep it here.",
+      star: "Star / unstar (saved on Drive)", starred: "★ Starred", unstarred: "Unstarred",
+      catAll: "All", catPop: "Pop & Folk", catRock: "Rock & Metal", catElectronic: "Electronic", catUrban: "Hip-Hop & R&B", catAsia: "Asian", catInst: "Instrumental",
     },
     th: {
       statusTip: "เปิดมอนิเตอร์และ Log สด", themePunk: "นีออนพังก์", themeLight: "สว่าง", monitor: "มอนิเตอร์ & Log",
@@ -133,6 +137,10 @@
       s1: "กำลังโหลดโมเดลเข้า GPU", s2: "กำลังเขียนโน้ตและแผนเพลง", s3: "กำลังแต่งโทเคนดนตรี", s4: "กำลังสร้างเสียง",
       s5: "กำลังถอดรหัสคลื่นเสียง", s6: "มาสเตอร์และบันทึกลง Drive", sQueue: "รอคิว", sStep: "สเต็ป", sTokens: "โทเคน",
       varOf: "เวอร์ชัน", of: "จาก", skipped: "ข้าม",
+      gmOnline: "Gemini ออนไลน์", gmChecking: "กำลังตรวจ…", gmNoKey: "ยังไม่มีคีย์", gmInvalid: "คีย์ไม่ถูกต้อง", gmOffline: "ออฟไลน์",
+      gmMiniTip: "สถานะ Gemini AI: คลิกเพื่อเปิด", favorites: "รายการโปรด", favEmpty: "ยังไม่มีเพลงที่ติดดาว แตะ ☆ ที่เพลงเพื่อเก็บไว้ที่นี่",
+      star: "ติดดาว / เอาดาวออก (บันทึกบน Drive)", starred: "★ ติดดาวแล้ว", unstarred: "เอาดาวออกแล้ว",
+      catAll: "ทั้งหมด", catPop: "ป็อป & โฟล์ก", catRock: "ร็อก & เมทัล", catElectronic: "อิเล็กทรอนิก", catUrban: "ฮิปฮอป & R&B", catAsia: "เอเชีย", catInst: "บรรเลง",
     },
   };
   let lang = store.get("rmb.lang") || ((navigator.language || "").toLowerCase().startsWith("th") ? "th" : "en");
@@ -147,25 +155,47 @@
     pt: "Portuguese", it: "Italian", ru: "Russian", vi: "Vietnamese", id: "Indonesian", hi: "Hindi" };
   const VOICE_TEXT = { male: "male lead vocal", female: "female lead vocal", duet: "male and female duet vocals" };
   const PRESETS = [
-    { name: "Thai Pop-Rock", th: "ป็อปร็อกไทย", style: "Thai pop-rock anthem, driving overdriven electric guitars, punchy live drums, melodic bass, bright piano layers, big sing-along chorus, polished modern radio mix",
+    { name: "Thai Pop-Rock", cat: "rock asia", th: "ป็อปร็อกไทย", style: "Thai pop-rock anthem, driving overdriven electric guitars, punchy live drums, melodic bass, bright piano layers, big sing-along chorus, polished modern radio mix",
       bpm: 128, key: "E major", meter: "4/4", voice: "male", lang: "th", mode: "vocal" },
-    { name: "Anime Rock Ballad", th: "ร็อกบัลลาดอนิเมะ", style: "Emotional anime rock ballad, clean arpeggiated guitars into soaring distorted guitars, piano, string swells, powerful drums in the final chorus, cinematic build, glossy J-rock production",
+    { name: "Anime Rock Ballad", cat: "rock asia", th: "ร็อกบัลลาดอนิเมะ", style: "Emotional anime rock ballad, clean arpeggiated guitars into soaring distorted guitars, piano, string swells, powerful drums in the final chorus, cinematic build, glossy J-rock production",
       bpm: 84, key: "D major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
-    { name: "Anime J-Pop Rock", th: "อนิเมะ J-Pop ร็อก", style: "Upbeat Japanese anime opening theme, J-pop rock, bright distorted guitars with fast riffs, driving bass, energetic drums with fills, sparkling synth and piano layers, soaring catchy chorus, bright powerful female vocal, glossy anisong production",
+    { name: "Anime J-Pop Rock", cat: "rock asia", th: "อนิเมะ J-Pop ร็อก", style: "Upbeat Japanese anime opening theme, J-pop rock, bright distorted guitars with fast riffs, driving bass, energetic drums with fills, sparkling synth and piano layers, soaring catchy chorus, bright powerful female vocal, glossy anisong production",
       bpm: 168, key: "E major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
-    { name: "Synthwave Night Drive", th: "ซินธ์เวฟขับรถกลางคืน", style: "1980s synthwave, pulsing analog bass arpeggios, gated reverb drums, shimmering pads, neon night-drive mood, dreamy male vocal with chorus effect",
+    { name: "Synthwave Night Drive", cat: "electronic", th: "ซินธ์เวฟขับรถกลางคืน", style: "1980s synthwave, pulsing analog bass arpeggios, gated reverb drums, shimmering pads, neon night-drive mood, dreamy male vocal with chorus effect",
       bpm: 104, key: "F# minor", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
-    { name: "1990s EDM 140", th: "EDM ยุค 90", style: "1990s Eurodance / trance EDM, four-on-the-floor kick, offbeat bass, supersaw stabs, rave piano chords, uplifting breakdown and drop, vintage synths, club mix",
+    { name: "1990s EDM 140", cat: "electronic", th: "EDM ยุค 90", style: "1990s Eurodance / trance EDM, four-on-the-floor kick, offbeat bass, supersaw stabs, rave piano chords, uplifting breakdown and drop, vintage synths, club mix",
       bpm: 140, key: "A minor", meter: "4/4", voice: "female", lang: "en", mode: "vocal" },
-    { name: "Punk Rock", th: "พังก์ร็อก", style: "Fast melodic punk rock, buzzing power-chord guitars, driving eighth-note bass, energetic snare-heavy drums, shouted gang-vocal chorus, raw garage production",
+    { name: "Punk Rock", cat: "rock", th: "พังก์ร็อก", style: "Fast melodic punk rock, buzzing power-chord guitars, driving eighth-note bass, energetic snare-heavy drums, shouted gang-vocal chorus, raw garage production",
       bpm: 176, key: "D major", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
-    { name: "Japanese Anime BGM", th: "BGM อนิเมะญี่ปุ่น", style: "Japanese anime slice-of-life background music, light orchestral strings, glockenspiel, acoustic guitar, flute melody, gentle pizzicato, warm and nostalgic",
+    { name: "Japanese Anime BGM", cat: "inst asia", th: "BGM อนิเมะญี่ปุ่น", style: "Japanese anime slice-of-life background music, light orchestral strings, glockenspiel, acoustic guitar, flute melody, gentle pizzicato, warm and nostalgic",
       bpm: 100, key: "G major", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
-    { name: "Lo-Fi Chill", th: "โลไฟชิล", style: "Lo-fi chill hip hop beat, dusty swung drums, mellow Rhodes jazz chords, warm upright bass, vinyl crackle, tape saturation, relaxing study vibe",
+    { name: "Lo-Fi Chill", cat: "inst", th: "โลไฟชิล", style: "Lo-fi chill hip hop beat, dusty swung drums, mellow Rhodes jazz chords, warm upright bass, vinyl crackle, tape saturation, relaxing study vibe",
       bpm: 78, key: "F major", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
-    { name: "Cinematic Trailer", th: "ดนตรีตัวอย่างหนัง", style: "Epic cinematic trailer music, huge taiko and orchestral percussion, brass stabs, rising string ostinato, braams, dark tension building to a massive climax",
+    { name: "Cinematic Trailer", cat: "inst", th: "ดนตรีตัวอย่างหนัง", style: "Epic cinematic trailer music, huge taiko and orchestral percussion, brass stabs, rising string ostinato, braams, dark tension building to a massive climax",
       bpm: 90, key: "C minor", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
+    // ---- expanded genre set (descriptive tags only, no artist names) ----
+    { name: "Nu-Metal", cat: "rock", th: "นูเมทัล", style: "2000s nu-metal anthem, heavy drop-tuned syncopated electric guitar riffs, thick groovy bassline, turntable scratches and dark synth textures, dynamic verse-to-chorus contrast with rhythmic vocal delivery exploding into a soaring emotional rock chorus, punchy live drums",
+      bpm: 102, key: "D minor", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
+    { name: "Heavy Metal", cat: "rock", th: "เฮฟวีเมทัล", style: "Classic and modern heavy metal, galloping palm-muted riffs, twin harmonized lead guitars, blazing guitar solo, double-kick drums, driving bass, powerful high-range clean male vocal with grit, epic fist-pumping chorus, big arena production",
+      bpm: 145, key: "E minor", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
+    { name: "K-Pop Dance", cat: "pop asia", th: "เคป็อปแดนซ์", style: "High-energy K-pop dance track, punchy trap-influenced drums switching to four-on-the-floor, deep sub bass, glossy synth stabs, rap verse into a powerful melodic pre-chorus, explosive catchy hook, dramatic beat switch in the bridge, crisp polished idol production, confident female group vocals",
+      bpm: 124, key: "A minor", meter: "4/4", voice: "female", lang: "ko", mode: "vocal" },
+    { name: "Japanese City Pop", cat: "pop asia", th: "ซิตี้ป็อปญี่ปุ่น", style: "1980s Japanese city pop, groovy slap bass, clean funky rhythm guitar, lush Rhodes and analog synth pads, bright brass hits, smooth disco-funk drums, breezy nostalgic night-city mood, warm female vocal, glossy analog studio sound",
+      bpm: 112, key: "Bb major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
+    { name: "Modern Luk Thung", cat: "pop asia", th: "ลูกทุ่งสมัยใหม่", style: "Modern Thai luk thung pop, phin and khaen melodic hooks, bright brass section, bouncy electric bass, upbeat Thai-dance drums, accordion-style keys, expressive emotional female vocal with ornamented melisma, warm countryside storytelling mood, polished modern mix",
+      bpm: 120, key: "G major", meter: "4/4", voice: "female", lang: "th", mode: "vocal" },
+    { name: "Neo-Soul R&B", cat: "urban", th: "นีโอโซล R&B", style: "Smooth neo-soul R&B, laid-back swung drums with crisp rimshots, warm round bass, jazzy Rhodes and extended chords, soft guitar licks, intimate breathy female vocal with layered harmonies and runs, late-night romantic mood, warm analog mix",
+      bpm: 88, key: "Eb major", meter: "4/4", voice: "female", lang: "en", mode: "vocal" },
+    { name: "Trap / Hip-Hop", cat: "urban", th: "แทรป / ฮิปฮอป", style: "Dark modern trap, booming 808 bass glides, rapid hi-hat rolls, hard snare claps, haunting bell and piano melody, atmospheric pads, confident rhythmic male rap verses with a melodic auto-tuned hook, heavy club-ready mix",
+      bpm: 140, key: "F# minor", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
+    { name: "Liquid Drum & Bass", cat: "electronic", th: "ลิควิดดรัมแอนด์เบส", style: "Liquid drum and bass, fast rolling breakbeats, deep warm reese and sub bass, lush atmospheric pads, soulful piano chords, uplifting euphoric drop, airy ethereal female vocal, smooth wide modern production",
+      bpm: 174, key: "C minor", meter: "4/4", voice: "female", lang: "en", mode: "vocal" },
+    { name: "Acoustic Folk Ballad", cat: "pop", th: "อะคูสติกโฟล์ก", style: "Warm acoustic folk ballad, fingerpicked steel-string guitar, soft brushed drums entering in the second verse, upright bass, gentle cello and harmonica, heartfelt honest male vocal, intimate storytelling, natural room sound building to a full final chorus",
+      bpm: 92, key: "G major", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
+    { name: "Ambient Piano", cat: "inst", th: "เปียโนแอมเบียนต์", style: "Calm ambient piano instrumental, soft felt piano motifs with long sustain, warm evolving synth pads, subtle field-recording textures, slow gentle swells, spacious reverb, peaceful reflective mood for focus and sleep",
+      bpm: 70, key: "D major", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
   ];
+  const PRESET_CATS = [["all", "catAll"], ["pop", "catPop"], ["rock", "catRock"], ["electronic", "catElectronic"], ["urban", "catUrban"], ["asia", "catAsia"], ["inst", "catInst"]];
   const DUR_CHIPS = [30, 60, 120, 180];
   const TECH_DEFAULTS = { steps: 15, cfg: 1, sampler: "ab3", scheduler: "simple", "score-mode": "abc", "music-temp": 1, "music-topp": 0.95, "abc-temp": 0.7 };
   // The real pipeline of workflows/ace_music_flash_api.json, in execution order:
@@ -188,7 +218,7 @@
     mode: "vocal", variations: 1, customDur: false, preset: -1,
     health: null, stats: null, wsOk: false, jobs: [], progress: {}, library: [], filter: "",
     current: null, loop: store.get("rmb.loop", "off"), peaks: new Map(), sentVideo: new Set(),
-    tab: "tracks", media: [], mediaRoots: {}, mediaLoaded: false, mediaKind: "all", mediaSel: null,
+    favOnly: store.get("rmb.favOnly") === "1", tab: "tracks", media: [], mediaRoots: {}, mediaLoaded: false, mediaKind: "all", mediaSel: null,
   };
 
   // ================================================================== helpers
@@ -255,7 +285,7 @@
     $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $$("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
     seg("#lang-switch", "lang", lang);
-    renderPresets(); renderGmMode(); sync(); renderQueue(); renderTracks(); renderMedia(); renderNow(); renderStatus(); renderMonitor(); renderLoop();
+    renderPresets(); renderGmMode(); renderGmState(); sync(); renderQueue(); renderTracks(); renderMedia(); renderNow(); renderStatus(); renderMonitor(); renderLoop();
   }
   $("#lang-switch").addEventListener("click", (e) => {
     const b = e.target.closest("[data-lang]"); if (!b) return;
@@ -271,9 +301,13 @@
   let userPresets = [];
   try { userPresets = JSON.parse(store.get("rmb.presets.user", "[]")) || []; } catch { userPresets = []; }
   const saveUserPresets = () => store.set("rmb.presets.user", JSON.stringify(userPresets.slice(0, 40)));
+  let presetCat = store.get("rmb.presetCat", "all");
+  if (!PRESET_CATS.some(([k]) => k === presetCat)) presetCat = "all";
   function renderPresets() {
-    const builtIn = PRESETS.map((p, i) =>
-      `<button type="button" data-preset="${i}" class="${i === S.preset ? "on" : ""}" title="${esc(p.style)}">${esc(lang === "th" ? p.th : p.name)}</button>`).join("");
+    $("#preset-cats").innerHTML = PRESET_CATS.map(([k, label]) =>
+      `<button type="button" data-cat="${k}" class="${k === presetCat ? "on" : ""}">${esc(t(label))}</button>`).join("");
+    const builtIn = PRESETS.map((p, i) => (presetCat === "all" || p.cat.split(" ").includes(presetCat) || i === S.preset
+      ? `<button type="button" data-preset="${i}" class="${i === S.preset ? "on" : ""}" title="${esc(p.style)}">${esc(lang === "th" ? p.th : p.name)}</button>` : "")).join("");
     const mine = userPresets.map((p, i) =>
       `<button type="button" data-user="${i}" class="user${S.preset === `u${i}` ? " on" : ""}" title="${esc(p.style)}">${esc(p.name)}<span class="x" data-del-user="${i}" role="button" aria-label="${esc(t("del"))}">×</span></button>`).join("");
     $("#presets").innerHTML = builtIn + mine + `<button type="button" class="add" id="preset-add">${esc(t("addPreset"))}</button>`;
@@ -285,6 +319,10 @@
     if (p.lockPlan !== undefined) $("#lock-plan").checked = !!p.lockPlan;
     setMode(p.mode, false); renderPresets(); sync();
   }
+  $("#preset-cats").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    presetCat = b.dataset.cat; store.set("rmb.presetCat", presetCat); renderPresets();
+  });
   $("#presets").addEventListener("click", (e) => {
     const del = e.target.closest("[data-del-user]");
     if (del) {
@@ -511,18 +549,49 @@
     const b = e.target.closest("[data-gm]"); if (!b) return;
     gmMode = b.dataset.gm; renderGmMode(); $("#gm-result").hidden = true; gmStatus("");
   });
-  $("#gm-list").addEventListener("click", async () => {
-    const key = gmKey.value.trim(); if (!key) { gmStatus(t("noKey"), "err"); gmKey.focus(); return; }
+  // ---- Gemini status: the key is checked with GET /v1beta/models (a metadata call, no tokens used).
+  //      The key goes in the x-goog-api-key header rather than ?key= so it never lands in URLs or logs.
+  let gmState = "none", gmCheckSeq = 0, gmCheckTimer = null;
+  function renderGmState() {
+    const label = { none: "gmNoKey", checking: "gmChecking", online: "gmOnline", invalid: "gmInvalid", offline: "gmOffline" }[gmState];
+    ["#gm-pill", "#gm-mini"].forEach((sel) => { $(sel).dataset.state = gmState; });
+    $("#gm-pill-text").textContent = t(label);
+    $("#gm-mini").title = `${t("gmMiniTip")} · ${t(label)}`;
+  }
+  async function verifyGemini(showList = false) {
+    const key = gmKey.value.trim();
+    const seq = ++gmCheckSeq;
+    if (!key) { gmState = "none"; renderGmState(); if (showList) { gmStatus(t("noKey"), "err"); gmKey.focus(); } return; }
+    gmState = "checking"; renderGmState();
     try {
       const res = await fetch(`${GM_BASE}/models?pageSize=200`, { headers: { "x-goog-api-key": key } });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data.error && data.error.message) || res.statusText);
+      const data = await res.json().catch(() => ({}));
+      if (seq !== gmCheckSeq) return;                // a newer check started
+      if (!res.ok) {
+        gmState = [400, 401, 403].includes(res.status) ? "invalid" : "offline"; renderGmState();
+        if (showList) gmStatus((data.error && data.error.message) || res.statusText, "err");
+        return;
+      }
+      gmState = "online"; renderGmState();
+      store.set("rmb.gemini.key", key);
       const names = (data.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/i.test(m.name))
         .map((m) => m.name.replace(/^models\//, ""));
-      $("#gm-models").innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join("");
-      gmStatus(`${t("models")}: ${names.length}`, "ok");
-    } catch (ex) { gmStatus(ex.message, "err"); }
+      if (names.length) $("#gm-models").innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join("");
+      if (showList) gmStatus(`${t("models")}: ${names.length}`, "ok");
+    } catch (ex) {
+      if (seq !== gmCheckSeq) return;
+      gmState = "offline"; renderGmState();
+      if (showList) gmStatus(ex.message, "err");
+    }
+  }
+  $("#gm-list").addEventListener("click", () => verifyGemini(true));
+  gmKey.addEventListener("input", () => { clearTimeout(gmCheckTimer); gmCheckTimer = setTimeout(() => verifyGemini(false), 700); });
+  $("#gm-mini").addEventListener("click", () => {
+    $("#composer").open = true;
+    const c = $("#composer"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (gmState === "none") setTimeout(() => gmKey.focus(), 300);
   });
+  window.addEventListener("online", () => verifyGemini(false));
 
   const IDEA_SCHEMA = {
     type: "OBJECT",
@@ -751,6 +820,7 @@
       }
     } catch (ex) {
       gmStatus(ex.message, "err");
+      if (ex.status === 400 && /api key/i.test(ex.message) || ex.status === 401 || ex.status === 403) { gmState = "invalid"; renderGmState(); }
     } finally { btn.disabled = false; btn.classList.remove("busy"); }
   });
   $("#gm-apply").addEventListener("click", () => {
@@ -1192,18 +1262,21 @@
   function renderTracks() {
     const ol = $("#tracks"); if (!ol) return;
     $("#n-tracks").textContent = S.library.length;
+    $("#n-fav").textContent = S.library.filter((tr) => tr.favorite).length;
+    seg("#fav-filter", "fav", S.favOnly ? "fav" : "all");
     const f = S.filter.toLowerCase();
-    const rows = S.library.filter((tr) => !f || (tr.title || "").toLowerCase().includes(f) || tr.name.toLowerCase().includes(f)
-      || ((tr.settings || {}).caption || "").toLowerCase().includes(f));
-    if (!rows.length) { ol.innerHTML = `<li class="empty">${esc(t("libEmpty"))}</li>`; return; }
+    const rows = S.library.filter((tr) => (!S.favOnly || tr.favorite) && (!f || (tr.title || "").toLowerCase().includes(f)
+      || tr.name.toLowerCase().includes(f) || ((tr.settings || {}).caption || "").toLowerCase().includes(f)));
+    if (!rows.length) { ol.innerHTML = `<li class="empty">${esc(t(S.favOnly && !f ? "favEmpty" : "libEmpty"))}</li>`; return; }
     const playing = S.current && !audio.paused;
     ol.innerHTML = rows.map((tr) => {
       const cur = S.current && S.current.name === tr.name;
-      return `<li class="trk${cur ? " current" : ""}" data-name="${esc(tr.name)}">
+      return `<li class="trk${cur ? " current" : ""}${tr.favorite ? " fav" : ""}" data-name="${esc(tr.name)}">
         <button type="button" class="trk-play" data-act="play" title="${esc(t("play"))}" aria-label="${esc(t("play"))}">${cur && playing ? "❚❚" : "▶"}</button>
         <div class="trk-info"><div class="trk-title" title="${esc((tr.settings || {}).caption || tr.name)}">${esc(tr.title || tr.name)}</div>
           <div class="trk-meta">${trackBadges(tr, true)}</div></div>
         <div class="trk-acts">
+          <button type="button" class="ibtn star${tr.favorite ? " on" : ""}" data-act="star" title="${esc(t("star"))}" aria-label="${esc(t("star"))}" aria-pressed="${tr.favorite ? "true" : "false"}">${tr.favorite ? "★" : "☆"}</button>
           <a class="ibtn" href="${esc(tr.url)}?download=true" download="${esc(tr.name)}" title="${esc(t("download"))}" aria-label="${esc(t("download"))}">⤓</a>
           <button type="button" class="ibtn reuse" data-act="reuse" title="${esc(t("reuse"))}">↺ <span>${esc(t("reuse"))}</span></button>
           <button type="button" class="ibtn video${S.sentVideo.has(tr.name) ? " sent" : ""}" data-act="video" title="${esc(t("sendVideo"))}">🎬 <span>${esc(S.sentVideo.has(tr.name) ? "✓" : "Video")}</span></button>
@@ -1222,6 +1295,13 @@
       if (S.current && S.current.name === tr.name) togglePlay(); else playTrack(tr);
     } else if (act === "reuse") {
       reuse(tr);
+    } else if (act === "star") {
+      const want = !tr.favorite;
+      tr.favorite = want; renderTracks();                         // optimistic, rolled back on error
+      try {
+        await api("/api/tracks/favorite", { method: "POST", body: JSON.stringify({ filename: tr.name, favorite: want }) });
+        toast(t(want ? "starred" : "unstarred"));
+      } catch (ex) { tr.favorite = !want; renderTracks(); toast(ex.message, true); }
     } else if (act === "video") {
       btn.disabled = true;
       try {
@@ -1247,6 +1327,10 @@
     }
   });
   $("#refresh").addEventListener("click", loadLibrary);
+  $("#fav-filter").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fav]"); if (!b) return;
+    S.favOnly = b.dataset.fav === "fav"; store.set("rmb.favOnly", S.favOnly ? "1" : "0"); renderTracks();
+  });
   $("#search").addEventListener("input", (e) => { S.filter = e.target.value; renderTracks(); });
 
   /** "Reuse prompt & seed": put a track's exact settings back into the Song Builder with the seed kept. */
@@ -1581,6 +1665,7 @@
   if (window.ResizeObserver) new ResizeObserver(() => drawWave()).observe(wave);
   window.addEventListener("resize", () => drawWave());
   readColors(); drawEqIdle();
+  verifyGemini(false);
   checkHealth(); pollStats(); loadOptions(); loadLibrary(); pollJobs(); connectLog();
   connectWs();
 })();

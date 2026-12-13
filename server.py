@@ -1021,13 +1021,64 @@ async def cancel_job(prompt_id: str) -> dict[str, Any]:
     return {"ok": True, "was_running": running}
 
 
+# Favorites live next to the songs on Google Drive, so they survive Colab restarts and new tunnel URLs.
+FAVORITES_FILE = ".favorites.json"
+_fav_lock = asyncio.Lock()
+
+
+def read_favorites() -> set[str]:
+    try:
+        data = json.loads((OUTPUT_DIR / FAVORITES_FILE).read_text(encoding="utf-8"))
+        return {str(x) for x in (data.get("favorites", []) if isinstance(data, dict) else data)}
+    except (OSError, ValueError):
+        return set()
+
+
+def write_favorites(favs: set[str]) -> None:
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    target = OUTPUT_DIR / FAVORITES_FILE
+    tmp = target.with_suffix(".json.part")
+    tmp.write_text(json.dumps({"favorites": sorted(favs), "updated": datetime.now().isoformat(timespec="seconds")},
+                              ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, target)
+
+
+class FavoriteRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=300)
+    favorite: bool = True
+
+
 @app.get("/api/library")
+@app.get("/api/tracks")
 async def library() -> list[dict[str, Any]]:
     if not OUTPUT_DIR.exists():
         return []
+    favs = read_favorites()
     tracks = [read_track(p) for p in OUTPUT_DIR.iterdir()
               if p.is_file() and p.suffix.lower() in AUDIO_EXTS]
+    for tr in tracks:
+        tr["favorite"] = tr["name"] in favs
     return sorted(tracks, key=lambda t: t["mtime"], reverse=True)
+
+
+@app.post("/api/tracks/favorite")
+async def set_favorite(req: FavoriteRequest) -> dict[str, Any]:
+    """Star / unstar a track. Stored in RMB_Music_Output/.favorites.json on Drive."""
+    path = safe_track_path(req.filename)
+    if not path.exists() or path.suffix.lower() not in AUDIO_EXTS:
+        raise HTTPException(404, "Track not found")
+    async with _fav_lock:
+        favs = read_favorites()
+        if req.favorite:
+            favs.add(path.name)
+        else:
+            favs.discard(path.name)
+        try:
+            await asyncio.to_thread(write_favorites, favs)
+        except OSError as exc:
+            raise HTTPException(500, f"Cannot save favorites: {exc}") from exc
+    log.info("%s %s", "★ starred" if req.favorite else "☆ unstarred", path.name)
+    return {"ok": True, "filename": path.name, "favorite": req.favorite, "count": len(favs)}
 
 
 @app.get("/api/library/{name}/audio")
@@ -1092,6 +1143,11 @@ async def delete_track(name: str) -> dict[str, bool]:
     meta = path.with_suffix(".json")
     if meta.exists():
         shutil.move(str(meta), trash / meta.name)
+    async with _fav_lock:
+        favs = read_favorites()
+        if path.name in favs:
+            favs.discard(path.name)
+            await asyncio.to_thread(write_favorites, favs)
     return {"ok": True}
 
 
