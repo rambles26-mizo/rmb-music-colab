@@ -157,10 +157,15 @@
               </label>
             </div>
             <div class="seg" id="gm-mode">
-              <button type="button" class="on" data-gm="idea" data-i18n="gmIdea">Idea → Full track</button>
+              <button type="button" class="on" data-gm="idea" data-i18n="gmIdea">Idea / reference → Full track</button>
               <button type="button" data-gm="polish" data-i18n="gmPolishMode">Polish lyrics</button>
             </div>
             <div id="gm-idea-pane">
+              <label class="field">
+                <span class="label" data-i18n="gmRef">Reference (optional): artist, song or YouTube link</span>
+                <input id="gm-ref" type="text" spellcheck="false" autocomplete="off" data-i18n-ph="gmRefPh" placeholder="e.g. YOASOBI – Idol, or https://www.youtube.com/watch?v=…">
+              </label>
+              <p class="hint" id="gm-ref-hint" data-i18n="gmRefHint">Gemini turns the reference into style tags, BPM, key and a section structure, then writes original lyrics. It never copies the reference's lyrics or names. YouTube links (public videos) are listened to; names are matched from Gemini's own knowledge.</p>
               <textarea id="gm-idea" rows="3" data-i18n-ph="gmIdeaPh" placeholder="e.g. heartbreak rock song, heavy groove, clean vocals, no screaming"></textarea>
               <div class="inline wrap">
                 <label class="field field-inline">
@@ -262,9 +267,10 @@
             <label class="field"><span class="label" data-i18n="mTopP">Music top-p</span><input id="music-topp" type="number" min="0.01" max="1" step="0.01" value="0.95"></label>
             <label class="field"><span class="label" data-i18n="sTemp">Score temperature</span><input id="abc-temp" type="number" min="0.05" max="2" step="0.05" value="0.7"></label>
             <div class="field adv-master">
-              <span class="label" data-i18n="mastering">Mastering (ffmpeg, after render)</span>
+              <span class="label" data-i18n="mastering">Ending &amp; mastering</span>
               <span class="inline wrap">
-                <label class="check"><input id="fade-out" type="checkbox" checked> <span data-i18n="fadeOut">Smart fade-out 2.5 s</span></label>
+                <label class="check"><input id="natural-ending" type="checkbox" checked> <span data-i18n="naturalEnding">Natural ending buffer (+15 s)</span></label>
+                <label class="check"><input id="fade-out" type="checkbox" checked> <span data-i18n="fadeOut">Clean ending: trim tail silence + 1.5 s fade</span></label>
                 <label class="check"><input id="loudnorm" type="checkbox"> <span data-i18n="loudnorm">Loudness normalize (−14 LUFS)</span></label>
               </span>
             </div>

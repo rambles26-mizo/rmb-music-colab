@@ -33,7 +33,11 @@
       stVocal: "SENT TO #3", stInst: "OFF · INSTRUMENTAL",
       composer: "Gemini AI Composer", composerSub: "idea → full song, or polish lyrics",
       gmKey: "Google AI Studio API key (kept in this browser)", getKey: "Get key", gmModel: "Model", list: "List",
-      gmIdea: "Idea → Full track", gmPolishMode: "Polish lyrics",
+      gmIdea: "Idea / reference → Full track", gmPolishMode: "Polish lyrics",
+      gmRef: "Reference (optional): artist, song or YouTube link", gmRefPh: "e.g. YOASOBI – Idol, or https://www.youtube.com/watch?v=…",
+      gmRefHint: "Gemini turns the reference into style tags, BPM, key and a section structure, then writes original lyrics. It never copies the reference's lyrics or names. YouTube links (public videos) are listened to; names are matched from Gemini's own knowledge.",
+      gmListened: "listened on YouTube", gmKnowledge: "from Gemini's knowledge", gmNeedIdeaOrRef: "Type a song idea or a reference first.",
+      naturalEnding: "Natural ending buffer (+15 s)", endingNote: "When sent (vocal mode): “clean resolved ending” is added, plus an empty [Outro] if the lyrics have none, and the model gets 15 s of extra room to finish.",
       gmIdeaPh: "e.g. heartbreak rock song, heavy groove, clean vocals, no screaming", gmLyricLang: "Lyric language",
       gmAuto: "Same as idea", gmInst: "Instrumental", gmAutoRender: "Generate right after",
       gmPolishHint: "Balances syllables, rhyme and section tags of the lyrics above so the model sings them without rushing.",
@@ -65,7 +69,7 @@
       variantsLbl: "Variations", nothingLoaded: "Pick a track to play", audioErr: "The audio could not be loaded",
       inst: "BGM", vocal: "VOCAL", files: "files",
       presetNamePh: "Preset name", save: "Save", addPreset: "+ Save preset", presetSaved: "Preset saved", presetDeleted: "Preset deleted",
-      presetNeedName: "Give the preset a name", mastering: "Mastering (ffmpeg, after render)", fadeOut: "Smart fade-out 2.5 s",
+      presetNeedName: "Give the preset a name", mastering: "Ending & mastering", fadeOut: "Clean ending: trim tail silence + 1.5 s fade",
       loudnorm: "Loudness normalize (−14 LUFS)", elapsed: "Elapsed", freeMem: "Free GPU & RAM now",
       freeHint: "Unloads the model when the queue is idle. Also happens by itself after 15 idle minutes.",
       freed: "ComfyUI will free GPU & RAM as soon as the queue is idle",
@@ -86,7 +90,11 @@
       stVocal: "ส่งไป #3", stInst: "ปิด · บรรเลง",
       composer: "Gemini AI แต่งเพลง", composerSub: "ไอเดีย → เพลงเต็ม หรือขัดเกลาเนื้อเพลง",
       gmKey: "Google AI Studio API key (เก็บไว้ในเบราว์เซอร์นี้)", getKey: "ขอคีย์", gmModel: "โมเดล", list: "ดึงรายชื่อ",
-      gmIdea: "ไอเดีย → เพลงเต็ม", gmPolishMode: "ขัดเกลาเนื้อเพลง",
+      gmIdea: "ไอเดีย / ต้นแบบ → เพลงเต็ม", gmPolishMode: "ขัดเกลาเนื้อเพลง",
+      gmRef: "ต้นแบบ (ไม่บังคับ): ศิลปิน ชื่อเพลง หรือลิงก์ YouTube", gmRefPh: "เช่น YOASOBI – Idol หรือ https://www.youtube.com/watch?v=…",
+      gmRefHint: "Gemini แปลงต้นแบบเป็นแท็กสไตล์ BPM คีย์ และโครงเพลง แล้วแต่งเนื้อใหม่ ไม่คัดลอกเนื้อหรือชื่อจากต้นแบบ ลิงก์ YouTube (วิดีโอสาธารณะ) Gemini จะฟังจริง ส่วนชื่อศิลปิน/เพลงใช้ความรู้ของ Gemini",
+      gmListened: "ฟังจาก YouTube", gmKnowledge: "จากความรู้ของ Gemini", gmNeedIdeaOrRef: "พิมพ์ไอเดียหรือต้นแบบก่อน",
+      naturalEnding: "เผื่อตอนจบธรรมชาติ (+15 วิ)", endingNote: "ตอนส่ง (โหมดร้อง): เพิ่ม “clean resolved ending” และท่อน [Outro] ว่างถ้าเนื้อเพลงยังไม่มี และให้โมเดลมีเวลาเพิ่ม 15 วิ เพื่อจบเพลง",
       gmIdeaPh: "เช่น เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก", gmLyricLang: "ภาษาเนื้อร้อง",
       gmAuto: "ตามภาษาไอเดีย", gmInst: "บรรเลง", gmAutoRender: "สร้างเพลงทันทีเมื่อเสร็จ",
       gmPolishHint: "ปรับจำนวนพยางค์ สัมผัส และแท็กท่อนของเนื้อเพลงด้านบน ให้โมเดลร้องได้ลื่นไม่รีบ",
@@ -118,7 +126,7 @@
       variantsLbl: "เวอร์ชัน", nothingLoaded: "เลือกเพลงเพื่อเล่น", audioErr: "โหลดไฟล์เสียงไม่ได้",
       inst: "BGM", vocal: "ร้อง", files: "ไฟล์",
       presetNamePh: "ชื่อพรีเซ็ต", save: "บันทึก", addPreset: "+ บันทึกพรีเซ็ต", presetSaved: "บันทึกพรีเซ็ตแล้ว", presetDeleted: "ลบพรีเซ็ตแล้ว",
-      presetNeedName: "ตั้งชื่อพรีเซ็ตก่อน", mastering: "มาสเตอร์ริ่ง (ffmpeg หลังเรนเดอร์)", fadeOut: "เฟดเอาต์อัตโนมัติ 2.5 วิ",
+      presetNeedName: "ตั้งชื่อพรีเซ็ตก่อน", mastering: "ตอนจบและมาสเตอร์ริ่ง", fadeOut: "ตอนจบสะอาด: ตัดเงียบท้ายเพลง + เฟด 1.5 วิ",
       loudnorm: "ปรับความดังมาตรฐาน (−14 LUFS)", elapsed: "ใช้เวลา", freeMem: "คืน GPU & RAM ตอนนี้",
       freeHint: "เอาโมเดลออกจากหน่วยความจำเมื่อคิวว่าง และจะทำเองหลังว่าง 15 นาที",
       freed: "ComfyUI จะคืน GPU & RAM ทันทีที่คิวว่าง",
@@ -378,7 +386,7 @@
       seed: $("#seed").value, seedLock: $("#seed-lock").checked, steps: $("#steps").value, cfg: $("#cfg").value,
       sampler: $("#sampler").value, scheduler: $("#scheduler").value, format: $("#format").value, scoreMode: $("#score-mode").value,
       musicTemp: $("#music-temp").value, musicTopP: $("#music-topp").value, abcTemp: $("#abc-temp").value, preset: S.preset,
-      fadeOut: $("#fade-out").checked, loudnorm: $("#loudnorm").checked,
+      fadeOut: $("#fade-out").checked, loudnorm: $("#loudnorm").checked, naturalEnding: $("#natural-ending").checked,
     };
   }
   function loadUi(u) {
@@ -398,6 +406,7 @@
     if (u.preset !== undefined) S.preset = String(u.preset).startsWith("u") ? u.preset : Number(u.preset);
     if (u.fadeOut !== undefined) $("#fade-out").checked = !!u.fadeOut;
     if (u.loudnorm !== undefined) $("#loudnorm").checked = !!u.loudnorm;
+    if (u.naturalEnding !== undefined) $("#natural-ending").checked = !!u.naturalEnding;
     if (u.duration) { $("#duration").value = u.duration; S.customDur = u.customDur !== undefined ? !!u.customDur : !DUR_CHIPS.includes(Number(u.duration)); }
     seg("#mode", "mode", S.mode); renderPresets(); sync();
   }
@@ -415,7 +424,8 @@
     $$(".vocal-only").forEach((el) => { el.classList.toggle("off", inst); $$("select", el).forEach((s) => { s.disabled = inst; }); });
 
     const cap = composeCaption();
-    $("#caption-out").textContent = cap || "—";
+    const ending = !inst && $("#natural-ending").checked && ly.value.trim();
+    $("#caption-out").textContent = (cap || "—") + (ending ? `\n\n+ ${t("endingNote")}` : "");
     const n = cap.length + (inst ? 0 : ly.value.length);
     const cc = $("#char-count"); cc.textContent = `${n} / 4096`; cc.style.color = n > 4096 ? "var(--red)" : "";
 
@@ -456,7 +466,8 @@
       abc_temperature: num("abc-temp", 0.7), lock_plan: $("#lock-plan").checked,
       bpm: bpm || null, keyscale: $("#keyscale").value || null, timesignature: $("#timesig").value || null,
       language: inst ? null : ($("#language").value || null), variations: S.variations,
-      format: fmt, quality: quality || "", fade_out: $("#fade-out").checked, fade_seconds: 2.5, loudnorm: $("#loudnorm").checked,
+      format: fmt, quality: quality || "", fade_out: $("#fade-out").checked, fade_seconds: 1.5, loudnorm: $("#loudnorm").checked,
+      natural_ending: $("#natural-ending").checked,
       ui: uiState(), client_id: clientId,
     };
     sync();
@@ -519,15 +530,39 @@
       title: { type: "STRING" }, caption: { type: "STRING" }, lyrics: { type: "STRING" },
       bpm: { type: "INTEGER" }, key: { type: "STRING" }, duration: { type: "INTEGER" },
       language: { type: "STRING" }, voice: { type: "STRING", enum: ["male", "female", "duet", "none"] },
-      instrumental: { type: "BOOLEAN" },
+      instrumental: { type: "BOOLEAN" }, structure: { type: "STRING" }, reference_summary: { type: "STRING" },
+      reference_names: { type: "ARRAY", items: { type: "STRING" } },
     },
     required: ["caption", "lyrics", "bpm", "key", "duration"],
-    propertyOrdering: ["title", "caption", "lyrics", "bpm", "key", "duration", "language", "voice", "instrumental"],
+    propertyOrdering: ["reference_names", "reference_summary", "title", "caption", "lyrics", "bpm", "key", "duration", "language", "voice", "instrumental", "structure"],
   };
   const POLISH_SCHEMA = { type: "OBJECT", properties: { lyrics: { type: "STRING" }, notes: { type: "STRING" } }, required: ["lyrics"], propertyOrdering: ["lyrics", "notes"] };
   const SECTION_TAGS = "[Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Instrumental Break], [Outro]";
 
-  function ideaPrompt(idea, langPref) {
+  // YouTube links are sent to Gemini as a video part (file_data.file_uri), so it listens to the
+  // actual song. Artist / song names can only be matched from Gemini's own knowledge.
+  const YT_RE = /(?:youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i;
+  function parseReference(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return null;
+    const m = text.match(YT_RE);
+    if (m) return { youtube: `https://www.youtube.com/watch?v=${m[1]}`, text: text.replace(m[0], "").replace(/https?:\/\/\S*/g, "").trim() };
+    return { youtube: "", text };
+  }
+  /** Keep names out of the caption: ACE Music works from descriptive tags, and names don't belong in it. */
+  function scrubNames(caption, ref, extra = []) {
+    const source = [ref && ref.text, ...(Array.isArray(extra) ? extra : [])].filter(Boolean).join(" | ");
+    if (!source) return caption;
+    let out = caption;
+    source.split(/[-–—|,/]+|\bby\b/i).map((x) => x.trim()).filter((x) => x.length >= 3).forEach((name) => {
+      out = out.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), "");
+    });
+    return out
+      .replace(/\b(in the style of|inspired by|similar to|reminiscent of|à la|like)\s*(?=,|$)/gi, "")   // connector left before a removed name
+      .replace(/(^|[\s,])-(like|style|esque|inspired)\b/gi, "$1")                                       // "-like" left after a removed name
+      .replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^[\s,]+|[\s,]+$/g, "").replace(/\s{2,}/g, " ").replace(/\s+,/g, ",");
+  }
+  function ideaPrompt(idea, langPref, ref) {
     const langRule = langPref === "instrumental"
       ? "This is an INSTRUMENTAL track: set lyrics to an empty string, instrumental to true, voice to \"none\" and language to \"\"."
       : langPref === "auto"
@@ -546,9 +581,27 @@
       "- voice: male, female, duet or none.",
       "- instrumental: true only when there are no lyrics.",
       "Size the lyrics to the duration: roughly two sung lines per 8 seconds of vocals at a medium tempo.",
+      "End the lyrics with an [Outro] section so the song can resolve naturally.",
       langRule,
-    ].join("\n");
-    return { system, user: `Song concept:\n${idea}` };
+    ];
+    if (ref) {
+      system.push(
+        "",
+        "REFERENCE MODE. The songwriter gives a reference song or artist. Act as a style and structure translator:",
+        "- Analyse its musical DNA: genre and sub-genre, era, vocal timbre and delivery, signature instruments and sounds, drum feel, energy arc, tempo, key and section structure.",
+        "- Put that DNA into the caption as descriptive tags. NEVER write any artist name, band name, song title or album name anywhere in the output.",
+        "- bpm and key should match the reference as closely as you can tell; structure: one line listing the reference's section order (e.g. Intro - Verse - Pre-Chorus - Chorus - Verse - Chorus - Bridge - Chorus - Outro).",
+        "- Lyrics: completely ORIGINAL words that follow the reference's section structure and phrasing density. Never quote, paraphrase or translate the reference's lyrics, and never reuse its title or hook words. Use the songwriter's theme if one is given, otherwise invent a fresh theme in the same mood.",
+        "- reference_names: the artist and song names you identified, as a list. They are used only to make sure no name reaches the music model; never repeat them in any other field.",
+        "- reference_summary: one or two sentences describing the reference's sound in neutral musical terms (no names), and say whether you listened to audio or relied on what you know.",
+        ref.youtube
+          ? "The reference is the attached YouTube video: listen to its audio track."
+          : "You cannot hear the reference: rely on what you know about it. If you don't know it, infer from the words given and say so in reference_summary.",
+      );
+    }
+    const user = [ref ? `Reference: ${ref.youtube ? "(attached YouTube video)" : ""} ${ref.text}`.trim() : "", idea ? `Song concept / theme: ${idea}` : "Song concept / theme: (none given; invent one in the reference's mood)"]
+      .filter(Boolean).join("\n");
+    return { system: system.join("\n"), user, video: ref && ref.youtube ? ref.youtube : "" };
   }
   function polishPrompt(lyrics, notes) {
     const system = [
@@ -566,13 +619,18 @@
     if (notes) ctx.push(`Extra notes from the songwriter: ${notes}`);
     return { system, user: `${ctx.join("\n")}\n\nLyrics to polish:\n${lyrics}` };
   }
-  async function gemini(model, key, prompt, schema, useSchema = true) {
+  async function gemini(model, key, prompt, schema, useSchema = true, lowRes = true) {
     const generationConfig = { temperature: schema === POLISH_SCHEMA ? 0.6 : 0.95, responseMimeType: "application/json" };
     if (useSchema) generationConfig.responseSchema = schema;
+    const parts = [{ text: prompt.user }];
+    if (prompt.video) {
+      parts.unshift({ file_data: { file_uri: prompt.video } });
+      if (lowRes) generationConfig.mediaResolution = "MEDIA_RESOLUTION_LOW"; // fewer video tokens; the audio is what matters
+    }
     const res = await fetch(`${GM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt.system }] }, contents: [{ role: "user", parts: [{ text: prompt.user }] }], generationConfig }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt.system }] }, contents: [{ role: "user", parts }], generationConfig }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { const e = new Error((data.error && data.error.message) || `${res.status} ${res.statusText}`); e.status = res.status; throw e; }
@@ -594,7 +652,11 @@
     let model = gmModel.value.trim() || GM_DEFAULT;
     const attempt = async (m) => {
       try { return await gemini(m, key, prompt, schema, true); }
-      catch (ex) { if (ex.status === 400 && /schema/i.test(ex.message)) return gemini(m, key, prompt, schema, false); throw ex; }
+      catch (ex) {
+        if (ex.status === 400 && /media_?resolution/i.test(ex.message)) return gemini(m, key, prompt, schema, true, false);
+        if (ex.status === 400 && /schema/i.test(ex.message)) return gemini(m, key, prompt, schema, false);
+        throw ex;
+      }
     };
     try { return { data: await attempt(model), model }; }
     catch (ex) {
@@ -651,10 +713,12 @@
     if (!key) { gmStatus(t("noKey"), "err"); gmKey.focus(); return; }
     store.set("rmb.gemini.key", key);
     let prompt, schema;
+    let ref = null;
     if (gmMode === "idea") {
       const idea = $("#gm-idea").value.trim();
-      if (!idea) { gmStatus(t("gmNeedIdea"), "err"); $("#gm-idea").focus(); return; }
-      prompt = ideaPrompt(idea, $("#gm-lang").value); schema = IDEA_SCHEMA;
+      ref = parseReference($("#gm-ref").value);
+      if (!idea && !ref) { gmStatus(t("gmNeedIdeaOrRef"), "err"); $("#gm-idea").focus(); return; }
+      prompt = ideaPrompt(idea, $("#gm-lang").value, ref); schema = IDEA_SCHEMA;
     } else {
       const lyrics = $("#lyrics").value.trim();
       if (!lyrics || S.mode === "instrumental") { gmStatus(t("gmNeedLyrics"), "err"); return; }
@@ -666,10 +730,16 @@
       const { data, model } = await callGemini(prompt, schema);
       if (gmMode === "idea") {
         if (!data || typeof data.caption !== "string" || !data.caption.trim()) throw new Error("Gemini returned no caption");
+        if (ref) {
+          data.caption = scrubNames(data.caption, ref, data.reference_names);
+          data.title = scrubNames(String(data.title || ""), ref, data.reference_names) || data.title;
+        }
         applyIdea(data);
         showResult([["♪", data.title], ["BPM", data.bpm], ["KEY", normalizeKey(data.key) || data.key], ["⏱", data.duration ? mmss(data.duration) : ""],
-          [data.instrumental ? "BGM" : "LANG", data.instrumental ? "" : data.language, "m"], ["AI", model, "a"]],
-        `${data.caption}\n\n${data.instrumental ? "(instrumental)" : String(data.lyrics || "")}`, false);
+          [data.instrumental ? "BGM" : "LANG", data.instrumental ? "" : data.language, "m"], ["AI", model, "a"],
+          ...(ref ? [[ref.youtube ? "🎧" : "🧠", t(ref.youtube ? "gmListened" : "gmKnowledge"), "a"]] : [])],
+        [data.reference_summary, data.structure ? `Structure: ${data.structure}` : "", data.caption, data.instrumental ? "(instrumental)" : String(data.lyrics || "")]
+          .filter(Boolean).join("\n\n"), false);
         $("#gm-undo").hidden = false;
         gmStatus(t("gmApplied"), "ok"); toast(t("gmApplied"));
         if ($("#gm-autorender").checked) setTimeout(submitGenerate, 250);

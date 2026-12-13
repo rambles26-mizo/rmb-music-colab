@@ -254,9 +254,13 @@ class GenerateRequest(BaseModel):
     variations: int = Field(1, ge=1, le=4, description="Separate renders with seed, seed+1, ...")
     format: Literal["mp3", "flac", "opus", "wav"] = "mp3"
     quality: str = "V0"
-    # Mastering (ffmpeg, after ComfyUI): fade the last seconds, optional EBU R128 loudness normalisation.
+    # Natural ending (vocal mode): +15 s of token headroom for the music stage, an [Outro] section
+    # when the lyrics have none, and "clean resolved ending" in the caption.
+    natural_ending: bool = True
+    # Mastering (ffmpeg, after ComfyUI): clean ending = trim tail silence below -45 dB keeping 0.6 s of
+    # decay, then a short fade; optional EBU R128 loudness normalisation.
     fade_out: bool = True
-    fade_seconds: float = Field(2.5, ge=0.5, le=10.0)
+    fade_seconds: float = Field(1.5, ge=0.5, le=10.0)
     loudnorm: bool = False
     ui: dict[str, Any] = Field(default_factory=dict, description="UI patch state, stored for 'Reuse prompt & seed'.")
     batch: str = Field("", max_length=32, description="Set by the server: groups the variations of one Generate press.")
@@ -294,6 +298,41 @@ def plan_yaml(req: "GenerateRequest") -> str:
                 raise HTTPException(422, f"Invalid {key}: {value!r}")
             lines.append(f"{key}: {value}")
     return "\n".join(lines)
+
+
+ENDING_HEADROOM_SECONDS = 15
+OUTRO_TAG = "[Outro]"
+ENDING_CAPTION = "clean resolved ending"
+SECTION_TAG_RE = re.compile(r"\[([^\]\n]{1,40})\]")
+
+
+def natural_ending(req: "GenerateRequest") -> tuple["GenerateRequest", dict[str, Any]]:
+    """Give the music stage room to finish (vocal mode only).
+
+    In ComfyUI's ACE Music Flash encoder the music language model may emit at most
+    floor(duration x 25) audio codes, and the plan tells it to aim for that same duration, so
+    a song whose arrangement runs a little long is cut mid-bar at the ceiling. Here duration
+    gets +15 s (max 600), the lyrics get an empty [Outro] section if they don't end with
+    one (an empty section is played, not sung) and the caption asks for a resolved ending.
+    The user's own text and duration stay as typed in the saved settings."""
+    info: dict[str, Any] = {"sent_duration": req.duration, "auto_outro": False}
+    lyrics = req.lyrics.strip()
+    if not req.natural_ending or req.instrumental or not lyrics:
+        return req, info
+    update: dict[str, Any] = {"duration": min(600.0, float(req.duration) + ENDING_HEADROOM_SECONDS)}
+    caption = req.caption
+    if ENDING_CAPTION not in caption.lower():
+        caption = caption.rstrip(" ,.") + ", " + ENDING_CAPTION
+    tags = SECTION_TAG_RE.findall(lyrics)
+    ends_with_outro = bool(tags) and tags[-1].strip().lower().startswith(("outro", "end", "fade"))
+    if not ends_with_outro and len(caption) + len(lyrics) + len(OUTRO_TAG) + 2 <= MAX_TEXT_CHARS:
+        lyrics = f"{lyrics}\n\n{OUTRO_TAG}"
+        info["auto_outro"] = True
+    if len(caption) + len(lyrics) <= MAX_TEXT_CHARS:
+        update["caption"] = caption
+    update["lyrics"] = lyrics
+    info["sent_duration"] = update["duration"]
+    return req.model_copy(update=update), info
 
 
 MP3_QUALITIES = {"V0", "128k", "320k"}
@@ -437,12 +476,16 @@ def master_audio(src: Path, dst: Path, settings: dict[str, Any], title: str) -> 
     if settings.get("loudnorm"):
         filters.append("loudnorm=I=-14:TP=-1.0:LRA=11")
         notes.append("loudnorm −14 LUFS")
+    if settings.get("loudnorm"):
+        filters.append("aresample=48000")   # loudnorm works at 192 kHz internally
     if settings.get("fade_out", True):
-        dur = probe_duration(src)
-        fade = float(settings.get("fade_seconds") or 2.5)
-        if dur and dur > fade * 2:
-            filters.append(f"afade=t=out:st={dur - fade:.3f}:d={fade:.2f}:curve=qsin")
-            notes.append(f"fade-out {fade:g}s")
+        # Clean ending, done on the reversed signal so no second probe is needed: drop the
+        # silent tail (below -45 dB) but keep 0.6 s of natural decay, then fade the last 1.5 s.
+        fade = float(settings.get("fade_seconds") or 1.5)
+        filters += ["areverse",
+                    "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:start_silence=0.6",
+                    f"afade=t=in:d={fade:.2f}:curve=qsin", "areverse"]
+        notes.append(f"tail trim + {fade:g}s fade")
     cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-map_metadata", "-1", "-metadata", f"title={title[:120]}"]
     if filters:
         cmd += ["-af", ",".join(filters)]
@@ -792,7 +835,8 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
 async def queue_one(req: GenerateRequest) -> dict[str, Any]:
     assert http is not None
     job_id = uuid.uuid4().hex[:8]
-    prompt, seed = build_prompt(req, job_id)
+    sent, ending = natural_ending(req)
+    prompt, seed = build_prompt(sent, job_id)
     client_id = req.client_id or f"rmb-{job_id}"
     try:
         async with http.post(f"{COMFY_URL}/prompt", json={"prompt": prompt, "client_id": client_id}) as resp:
@@ -805,6 +849,7 @@ async def queue_one(req: GenerateRequest) -> dict[str, Any]:
     prompt_id = body["prompt_id"]
     settings = req.model_dump(exclude={"client_id", "variations"})
     settings["lyrics"] = "" if req.instrumental else req.lyrics.strip()
+    settings.update(ending)
     job = {
         "prompt_id": prompt_id, "job_id": job_id, "client_id": client_id, "status": "queued",
         "title": req.title.strip(), "seed": seed, "settings": settings,
@@ -812,7 +857,9 @@ async def queue_one(req: GenerateRequest) -> dict[str, Any]:
         "number": body.get("number"),
     }
     jobs.add(job)
-    log.info("queued %s · seed %s · %ss max · %s · %s", prompt_id[:8], seed, req.duration, req.format,
+    log.info("queued %s · seed %s · %ss max%s · %s · %s", prompt_id[:8], seed, req.duration,
+             f" (+{ending['sent_duration'] - req.duration:g}s ending headroom{', auto [Outro]' if ending['auto_outro'] else ''})"
+             if ending["sent_duration"] != req.duration else "", req.format,
              "instrumental" if req.instrumental else "vocal")
     asyncio.create_task(watch_job(prompt_id))
     return job

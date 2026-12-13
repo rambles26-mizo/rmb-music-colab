@@ -30,7 +30,19 @@ Keyboard: `Space` play / pause, `Ctrl/⌘ + Enter` generate (anywhere in the Son
 
 **Presets:** built-in chips (incl. *Anime J-Pop Rock*, 168 BPM, E major, female, Japanese) plus your own: **+ Save preset** stores style, BPM, key, meter, voice, language, mode and Lock-to-plan in this browser; × deletes one.
 
-**Mastering** (Advanced): *Smart fade-out 2.5 s* (on by default) fades the real end of the song so nothing stops abruptly; *Loudness normalize* runs ffmpeg `loudnorm` to −14 LUFS / −1 dBTP. Both run once on disk after the render, in the same pass as the FLAC → WAV conversion.
+**Mastering** (Advanced): *Clean ending* (on by default) trims the silent tail (below −45 dB, keeping 0.6 s of natural decay) and fades the last 1.5 s; *Loudness normalize* runs ffmpeg `loudnorm` to −14 LUFS / −1 dBTP. Both run once on disk after the render, in the same pass as the FLAC → WAV conversion.
+
+### Natural endings (why songs stopped at exactly 1:00 or 2:00)
+
+In ComfyUI's ACE Music Flash encoder (`comfy/text_encoders/ace_music_flash.py`) the music language model may write at most `floor(duration × 25)` audio codes, and the plan it follows says `duration: <your value>`. The model therefore aims at the full length, and if its arrangement runs a little long it is cut mid-bar at the ceiling. The real song length is whatever the encoder produced (`seconds` → `#8`), so a ceiling cut is the abrupt ending you heard.
+
+**Natural ending buffer (+15 s)** (Advanced, on by default, Vocal + Lyrics only) fixes it when the song is sent, without touching your editor:
+
+* `#4 Duration` gets your value + 15 s (max 600), so the music stage has room to finish the last chorus and play an outro. A song set to 60 s can therefore come out up to ~75 s; the clean-ending trim removes any silence after the music resolves.
+* If the lyrics don't already end with `[Outro]`, an empty `[Outro]` section is appended to `#3`. An empty section is played, not sung. Text in parentheses was left out on purpose: the model can sing it as backing vocals.
+* `clean resolved ending` is appended to the caption in `#2`.
+
+Your own duration, caption and lyrics are what *Reuse prompt & seed* restores; the `.json` also records `sent_duration` and `auto_outro`.
 
 ### Render status
 
@@ -68,7 +80,7 @@ It also shows elapsed time, an ETA (from progress, or from your last renders bef
 | Format | `#13 SaveAudioAdvanced`: mp3 (V0 / 320k), flac, opus. **WAV** is rendered as FLAC and converted to 24-bit WAV with ffmpeg by the server |
 | Checkpoint (read-only) | `#1 CheckpointLoaderSimple` |
 
-**What the model can't do from ComfyUI**, so the studio doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
+**What the model can't do from ComfyUI**, so the studio doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. (See *Audio-to-audio: what's possible* below.) Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
 
 ### AI Composer (Gemini, optional)
 
@@ -77,7 +89,7 @@ Paste a [Google AI Studio API key](https://aistudio.google.com/apikey) (kept in 
 
 | Mode | What it does |
 |---|---|
-| **A · Idea → Full Track** | Type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`). Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the Song Builder; tick **Generate right after** to queue the song straight away. **Undo** restores the previous song. |
+| **A · Idea / reference → Full Track** | Optionally paste a **reference**: an artist, a song title or a **YouTube link**. Gemini acts as a style and structure translator: it works out the reference's genre, era, vocal timbre, signature instruments, energy arc, BPM, key and section order, writes them as descriptive tags, and writes **original** lyrics in that structure (never the reference's lyrics, title or names; names it identifies are also stripped from the caption in the browser). A YouTube link (public videos only) is sent to Gemini as a video part (`file_data.file_uri`), so Gemini actually listens to it; Google's free tier allows 8 hours of YouTube video per day. A name or title is matched from Gemini's own knowledge, and the result says which of the two happened (🎧 / 🧠). Then type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`), or leave it empty with a reference. Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the Song Builder; tick **Generate right after** to queue the song straight away. **Undo** restores the previous song. |
 | **B · Polish Lyrics** | Sends the lyrics in the editor (with the style and BPM for context) and gets back a version with balanced syllable counts, better rhyme and correct section tags. You see a preview first, then **Use polished lyrics**. |
 
 It calls `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `responseMimeType: application/json` and a response schema.
@@ -106,6 +118,14 @@ MyDrive/ComfyUI/
 | `MyDrive/ComfyUI/RMB_Music_Source/ace_music_v1_flash_int8_convrot.safetensors` | The model (6.92 GB, downloaded once, symlinked into `ComfyUI/models/checkpoints/`) |
 | `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full Song Builder state (used by *Reuse prompt & seed*) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.trash/` | Songs you delete in the studio (empty it yourself in Drive) |
+
+## Audio-to-audio: what's possible (checked in ComfyUI's source, 2026-12-13)
+
+The workflow uses core ComfyUI nodes only (no custom ACE node pack), so this is what core ComfyUI offers for ACE Music Flash today:
+
+* **No reference / cover input in the Flash encoder.** `TextEncodeAceMusicFlash` builds its prompt with a fixed `# Reference\nnone` line; there is no audio input. `Set Reference Audio` (`ReferenceTimbreAudio`) exists, but it is marked experimental and written for ACE-Step 1.5, a different model.
+* **SDEdit-style remix is possible in a separate graph.** `LoadAudio → VAEEncodeAudio` (VAE from `#1`) could replace `#8 EmptyAceMusicFlashLatentAudio` as `#10 KSampler`'s `latent_image`, with `denoise` around 0.3–0.6. The latent must have exactly the length of the generated music codes (`#7` seconds × 25 frames), so the reference has to be trimmed or padded to that length first. Song structure, melody and lyrics still come from the language-model codes; the reference only steers texture and mix.
+* **How to add it without slowing text-to-music:** a second workflow file (e.g. `workflows/ace_music_flash_remix_api.json`) and a separate *Remix from audio* action that selects it, so the default graph and its speed stay as they are. Not built yet, because it can't be tested here without a GPU and it isn't true reference conditioning.
 
 ## Model facts (checked 2026-12-13)
 
