@@ -15,6 +15,15 @@
   // ================================================================== i18n
   const I18N = {
     en: {
+      composerMap: "IDEA → #2 Caption · #3 Lyrics · BPM · KEY · #4 Duration", gmKey: "GOOGLE AI STUDIO API KEY (stored only in this browser)",
+      getKey: "GET KEY", gmModeLbl: "MODE", gmModeIdea: "A · IDEA → FULL TRACK", gmModePolish: "B · POLISH LYRICS",
+      gmIdeaLbl: "SONG CONCEPT (Thai or English)", gmIdeaPh: "e.g. heartbreak rock song, heavy groove, clean vocals, no screaming",
+      gmLyricLang: "LYRIC LANGUAGE", gmAutoLang: "SAME AS CONCEPT", gmInstOnly: "NO LYRICS (INSTRUMENTAL)", gmAutoRender: "RENDER WHEN DONE",
+      gmPolishHint: "Takes the lyrics in Module B and fixes syllable count, rhyme, line length and section tags so the model can sing them without rushing.",
+      gmNotesLbl: "NOTES (optional)", gmNotesPh: "e.g. keep the chorus hook, make verse 2 sadder", gmCompose: "COMPOSE", gmPolish: "POLISH",
+      gmUndo: "UNDO", gmApply: "APPLY TO LYRICS", gmNeedIdea: "Type a song concept first.", gmNeedLyrics: "Module B has no lyrics to polish.",
+      gmIdeaDone: "COMPOSED → CONSOLE", gmPolishDone: "POLISHED LYRICS (preview)", gmApplied: "LOADED INTO THE CONSOLE", gmUndone: "RESTORED PREVIOUS PATCH",
+      gmFallback: "not available, trying",
       deckTag: "PLAYER · SPECTRUM · TELEMETRY", consoleTag: "MAPPED TO COMFYUI NODES",
       style: "STYLE / GENRE / INSTRUMENTS / PRODUCTION",
       stylePh: "e.g. Thai pop-rock, driving electric guitars, punchy drums, warm bass, anthemic chorus, glossy mix",
@@ -22,7 +31,7 @@
       voice: "VOICE TYPE", language: "LYRIC LANGUAGE", lockPlan: "LOCK TO PLAN",
       lockPlanHint: "pins BPM / key / meter / language exactly via the model's supplied-plan input (otherwise they are hints in the caption)",
       lyricsPh: "[Verse]\nWrite your lyrics here…\n\n[Chorus]\n…", lyricsLocked: "🔒 INSTRUMENTAL / BGM — LYRICS MUTED",
-      aiTitle: "AI LYRIC ASSISTANT · GEMINI", gmKey: "GEMINI API KEY (stored only in this browser)", forget: "FORGET",
+      aiTitle: "AI LYRIC ASSISTANT · GEMINI", forget: "FORGET",
       gmModel: "MODEL", listModels: "LIST MODELS", gmTask: "TASK", gmDraft: "DRAFT NEW LYRICS", gmRefine: "REFINE CURRENT LYRICS",
       gmTranslate: "TRANSLATE TH ⇄ EN", gmLang: "OUTPUT LANGUAGE", gmBrief: "BRIEF (story, mood, names, hook ideas)",
       gmBriefPh: "e.g. A birthday song for Maya, fun and warm, hook: 'turn the music up'", gmRun: "WRITE",
@@ -42,6 +51,15 @@
       noCkpt: "CHECKPOINT MISSING", idle: "IDLE", ready: "READY",
     },
     th: {
+      composerMap: "ไอเดีย → #2 Caption · #3 เนื้อเพลง · BPM · คีย์ · #4 ความยาว", gmKey: "GOOGLE AI STUDIO API KEY (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น)",
+      getKey: "ขอคีย์", gmModeLbl: "โหมด", gmModeIdea: "A · ไอเดีย → เพลงเต็ม", gmModePolish: "B · ขัดเกลาเนื้อเพลง",
+      gmIdeaLbl: "ไอเดียเพลง (ไทยหรืออังกฤษ)", gmIdeaPh: "เช่น เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก",
+      gmLyricLang: "ภาษาเนื้อร้อง", gmAutoLang: "ตามภาษาของไอเดีย", gmInstOnly: "ไม่มีเนื้อร้อง (บรรเลง)", gmAutoRender: "สร้างเพลงทันทีเมื่อเสร็จ",
+      gmPolishHint: "ใช้เนื้อเพลงในโมดูล B แล้วปรับจำนวนพยางค์ สัมผัส ความยาวบรรทัด และแท็กท่อน ให้โมเดลร้องได้ลื่นไม่รีบ",
+      gmNotesLbl: "หมายเหตุ (ไม่บังคับ)", gmNotesPh: "เช่น คงฮุคท่อนฮุคไว้ ให้ verse 2 เศร้าขึ้น", gmCompose: "แต่งเพลง", gmPolish: "ขัดเกลา",
+      gmUndo: "ย้อนกลับ", gmApply: "ใช้กับเนื้อเพลง", gmNeedIdea: "พิมพ์ไอเดียเพลงก่อน", gmNeedLyrics: "โมดูล B ยังไม่มีเนื้อเพลงให้ขัดเกลา",
+      gmIdeaDone: "แต่งเสร็จ → ใส่ในคอนโซลแล้ว", gmPolishDone: "เนื้อเพลงที่ขัดเกลาแล้ว (ตัวอย่าง)", gmApplied: "ใส่ค่าลงคอนโซลแล้ว", gmUndone: "คืนค่าก่อนหน้าแล้ว",
+      gmFallback: "ใช้ไม่ได้ กำลังลอง",
       deckTag: "เครื่องเล่น · สเปกตรัม · สถานะ", consoleTag: "ผูกกับโหนด COMFYUI โดยตรง",
       style: "สไตล์ / แนวเพลง / เครื่องดนตรี / การมิกซ์",
       stylePh: "เช่น Thai pop-rock, กีตาร์ไฟฟ้าหนักแน่น, กลองแน่น, เบสอุ่น, ฮุคติดหู, มิกซ์ใส",
@@ -49,7 +67,7 @@
       voice: "ประเภทเสียงร้อง", language: "ภาษาเนื้อร้อง", lockPlan: "ล็อกด้วย PLAN",
       lockPlanHint: "บังคับ BPM / คีย์ / จังหวะ / ภาษา ให้ตรงเป๊ะผ่านช่อง supplied plan ของโมเดล (ถ้าไม่ล็อกจะเป็นคำแนะนำใน caption)",
       lyricsPh: "[Verse]\nพิมพ์เนื้อเพลงที่นี่…\n\n[Chorus]\n…", lyricsLocked: "🔒 โหมดบรรเลง — ปิดเนื้อเพลง",
-      aiTitle: "ผู้ช่วยแต่งเนื้อเพลง AI · GEMINI", gmKey: "GEMINI API KEY (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น)", forget: "ลบคีย์",
+      aiTitle: "ผู้ช่วยแต่งเนื้อเพลง AI · GEMINI", forget: "ลบคีย์",
       gmModel: "โมเดล", listModels: "ดึงรายชื่อโมเดล", gmTask: "งาน", gmDraft: "แต่งเนื้อเพลงใหม่", gmRefine: "ขัดเกลาเนื้อเพลงเดิม",
       gmTranslate: "แปล ไทย ⇄ อังกฤษ", gmLang: "ภาษาที่ต้องการ", gmBrief: "โจทย์ (เรื่องราว อารมณ์ ชื่อคน ไอเดียฮุค)",
       gmBriefPh: "เช่น เพลงวันเกิดให้มายา สนุกอบอุ่น ฮุค: 'เปิดเพลงให้ดัง'", gmRun: "เขียน",
@@ -76,6 +94,7 @@
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $("#lang-btn").textContent = lang === "th" ? "EN" : "TH";
+    try { $("#gm-run-label").textContent = t(gmMode === "polish" ? "gmPolish" : "gmCompose"); } catch { /* composer not initialised yet */ }
     renderQueue(); renderPlaylist(); updateLeds();
   }
 
@@ -293,15 +312,28 @@
     } finally { setTimeout(() => { btn.disabled = false; }, 700); }
   });
 
-  // ================================================================== Gemini lyric assistant
-  const gmKey = $("#gm-key"), gmModel = $("#gm-model");
-  gmKey.value = localStorage.getItem("rmb.gemini.key") || "";
-  gmModel.value = localStorage.getItem("rmb.gemini.model") || gmModel.value;
-  gmKey.addEventListener("change", () => localStorage.setItem("rmb.gemini.key", gmKey.value.trim()));
-  gmModel.addEventListener("change", () => localStorage.setItem("rmb.gemini.model", gmModel.value.trim()));
-  $("#gm-forget").addEventListener("click", () => { localStorage.removeItem("rmb.gemini.key"); gmKey.value = ""; });
+  // ================================================================== AI COMPOSER (Gemini, runs in the browser)
   const GM_BASE = "https://generativelanguage.googleapis.com/v1beta";
+  const GM_DEFAULT = "gemini-2.5-flash";
+  const GM_FALLBACK = "gemini-3.8-flash";
+  const gmKey = $("#gm-key"), gmModel = $("#gm-model");
+  let gmMode = "idea", gmUndo = null, gmPolished = "";
+  gmKey.value = localStorage.getItem("rmb.gemini.key") || "";
+  gmModel.value = localStorage.getItem("rmb.gemini.model") || GM_DEFAULT;
+  gmKey.addEventListener("change", () => localStorage.setItem("rmb.gemini.key", gmKey.value.trim()));
+  gmModel.addEventListener("change", () => localStorage.setItem("rmb.gemini.model", gmModel.value.trim() || GM_DEFAULT));
+  $("#gm-forget").addEventListener("click", () => { localStorage.removeItem("rmb.gemini.key"); gmKey.value = ""; gmStatus(""); });
+  if (localStorage.getItem("rmb.composer.open") === "1") $("#composer").open = true;
+  $("#composer").addEventListener("toggle", () => localStorage.setItem("rmb.composer.open", $("#composer").open ? "1" : "0"));
   function gmStatus(msg, err = false) { const el = $("#gm-status"); el.textContent = msg; el.className = "gm-status" + (err ? " err" : ""); }
+
+  $("#gm-mode").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg"); if (!b) return;
+    gmMode = b.dataset.value; setSegmented("#gm-mode", gmMode);
+    $("#gm-pane-idea").hidden = gmMode !== "idea"; $("#gm-pane-polish").hidden = gmMode !== "polish";
+    $("#gm-run-label").textContent = t(gmMode === "idea" ? "gmCompose" : "gmPolish");
+    $("#gm-result").hidden = true; gmStatus("");
+  });
 
   $("#gm-list").addEventListener("click", async () => {
     const key = gmKey.value.trim(); if (!key) { gmStatus(t("noKey"), true); return; }
@@ -311,50 +343,218 @@
       if (!res.ok) throw new Error((data.error && data.error.message) || res.statusText);
       const names = (data.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/i.test(m.name))
         .map((m) => m.name.replace(/^models\//, ""));
-      $("#gm-models").innerHTML = names.map((n) => `<option value="${esc(n)}">`).join("");
+      $("#gm-models").innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join("");
       gmStatus(`${t("models")}: ${names.length}`);
     } catch (ex) { gmStatus(ex.message, true); }
   });
 
-  $("#gm-run").addEventListener("click", async () => {
-    const key = gmKey.value.trim(); if (!key) { gmStatus(t("noKey"), true); return; }
-    localStorage.setItem("rmb.gemini.key", key);
-    const model = gmModel.value.trim() || "gemini-3.6-flash";
-    const task = $("#gm-task").value, outLang = $("#gm-lang").value, brief = $("#gm-brief").value.trim();
-    const current = $("#lyrics").value.trim();
-    const dur = Number($("#duration").value);
-    const sys = [
-      "You are a professional songwriter writing lyrics for an AI music model (ACE Music V1 Flash).",
-      "Output ONLY the lyrics. No title, no explanations, no markdown, no code fences, no chord names.",
-      "Put each section tag on its own line, using only: [Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Instrumental Break], [Outro]. Leave a blank line between sections.",
-      "Keep lines short and singable, with a memorable repeated chorus hook.",
-      `Target song length: about ${Math.round(dur)} seconds (roughly ${Math.max(4, Math.round(dur / 4))} sung lines in total).`,
-      `Write in ${outLang}.`,
+  const IDEA_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      title: { type: "STRING" }, caption: { type: "STRING" }, lyrics: { type: "STRING" },
+      bpm: { type: "INTEGER" }, key: { type: "STRING" }, duration: { type: "INTEGER" },
+      language: { type: "STRING" }, voice: { type: "STRING", enum: ["male", "female", "duet", "none"] },
+      instrumental: { type: "BOOLEAN" },
+    },
+    required: ["caption", "lyrics", "bpm", "key", "duration"],
+    propertyOrdering: ["title", "caption", "lyrics", "bpm", "key", "duration", "language", "voice", "instrumental"],
+  };
+  const POLISH_SCHEMA = {
+    type: "OBJECT",
+    properties: { lyrics: { type: "STRING" }, notes: { type: "STRING" } },
+    required: ["lyrics"], propertyOrdering: ["lyrics", "notes"],
+  };
+  const SECTION_TAGS = "[Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Instrumental Break], [Outro]";
+
+  function ideaPrompt(idea, langPref) {
+    const langRule = langPref === "instrumental"
+      ? "This is an INSTRUMENTAL track: set lyrics to an empty string, instrumental to true, voice to \"none\" and language to \"\"."
+      : langPref === "auto"
+        ? "Write the lyrics in the same language as the concept (Thai concept → Thai lyrics), unless the concept asks for another language."
+        : `Write the lyrics in ${LANG_NAME[langPref] || langPref}.`;
+    const system = [
+      "You are a hit songwriter and music producer preparing inputs for the ACE Music V1 Flash text-to-music model (it renders 48 kHz stereo songs from a caption and lyrics).",
+      "Return ONLY one JSON object with these fields:",
+      "- title: short song title in the lyric language.",
+      "- caption: ENGLISH, 25–60 words, comma-separated descriptive phrases: genre and sub-genre, mood, era, instrumentation, drum and bass character, vocal timbre and delivery (e.g. \"clean powerful male vocal, no screaming\"), arrangement arc (intro, build, final chorus), production and mix. Do NOT put BPM, key, time signature or the lyric language in the caption; they are set separately.",
+      `- lyrics: section tags on their own lines, chosen from ${SECTION_TAGS}; a blank line between sections; short singable lines (Thai about 6–10 syllables, English about 5–9 syllables); keep matching lines the same length; a memorable chorus hook that repeats; no chord names, no notes, no stage directions, no markdown.`,
+      "- bpm: integer tempo that fits the genre (50–200).",
+      "- key: musical key written like \"C# minor\" or \"Eb major\".",
+      "- duration: integer seconds that fits the song structure (60–300 for a normal song, at most 600).",
+      "- language: ISO 639-1 code of the lyrics (th, en, ja, zh, ko …).",
+      "- voice: male, female, duet or none.",
+      "- instrumental: true only when there are no lyrics.",
+      "Size the lyrics to the duration: roughly two sung lines per 8 seconds of vocals at a medium tempo.",
+      langRule,
     ].join("\n");
-    let user;
-    if (task === "draft") user = `Musical style: ${composeCaption() || "pop"}\nBrief: ${brief || "(free choice)"}\nWrite new lyrics.`;
-    else if (task === "refine") user = `Musical style: ${composeCaption()}\nBrief / notes: ${brief || "(improve rhythm, rhyme and imagery)"}\nRefine these lyrics, keep the structure and meaning:\n\n${current}`;
-    else user = `Translate these lyrics into ${outLang} as singable lyrics (keep section tags and line count close):\n\n${current}`;
-    if (task !== "draft" && !current) { gmStatus("Lyrics are empty.", true); return; }
-    gmStatus(t("writing")); $("#gm-run").disabled = true;
+    return { system, user: `Song concept:\n${idea}` };
+  }
+
+  function polishPrompt(lyrics, notes) {
+    const system = [
+      "You are a professional lyric editor preparing lyrics for the ACE Music V1 Flash singing model.",
+      "Polish the lyrics so the model sings every line smoothly without rushing or cramming:",
+      "- Keep the original language, story, imagery and the chorus hook.",
+      "- Balance syllable counts: lines in the same section (and matching lines in repeated sections) should have similar lengths; split or trim lines longer than about 12 syllables.",
+      "- Strengthen rhyme at line ends (for Thai, use natural สัมผัส vowel rhyme between phrases); avoid awkward word order.",
+      `- Every section starts with a tag on its own line, chosen from ${SECTION_TAGS}; add missing tags, fix wrong ones, keep a blank line between sections.`,
+      "- Remove anything that is not sung text (titles, notes, chords, markdown).",
+      "Return ONLY a JSON object: { \"lyrics\": the polished lyrics, \"notes\": one or two short sentences, in the lyrics' language, on what you changed }.",
+    ].join("\n");
+    const ctx = [`Musical style: ${composeCaption() || "unspecified"}`];
+    const bpm = parseInt($("#bpm").value, 10); if (bpm) ctx.push(`Tempo: ${bpm} BPM (fit syllables to this tempo)`);
+    if (notes) ctx.push(`Extra notes from the songwriter: ${notes}`);
+    return { system, user: `${ctx.join("\n")}\n\nLyrics to polish:\n${lyrics}` };
+  }
+
+  async function gemini(model, key, prompt, schema, useSchema = true) {
+    const generationConfig = { temperature: schema === POLISH_SCHEMA ? 0.6 : 0.95, responseMimeType: "application/json" };
+    if (useSchema) generationConfig.responseSchema = schema;
+    const res = await fetch(`${GM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: prompt.system }] },
+        contents: [{ role: "user", parts: [{ text: prompt.user }] }],
+        generationConfig,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = new Error((data.error && data.error.message) || `${res.status} ${res.statusText}`);
+      e.status = res.status; throw e;
+    }
+    const cand = (data.candidates || [])[0];
+    const text = (((cand || {}).content || {}).parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+    if (!text) throw new Error(`Empty response${cand && cand.finishReason ? ` (${cand.finishReason})` : ""}${data.promptFeedback ? ` ${JSON.stringify(data.promptFeedback)}` : ""}`);
+    return parseJson(text);
+  }
+
+  function parseJson(text) {
+    let s = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    try { return JSON.parse(s); } catch { /* fall through */ }
+    const a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if (a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
+    throw new Error("Gemini did not return JSON");
+  }
+
+  /** Try the chosen model; on a schema error retry without the schema; if the model is unavailable, fall back once. */
+  async function callGemini(prompt, schema) {
+    const key = gmKey.value.trim();
+    let model = gmModel.value.trim() || GM_DEFAULT;
+    const attempt = async (m) => {
+      try { return await gemini(m, key, prompt, schema, true); }
+      catch (ex) {
+        if (ex.status === 400 && /schema|response_?schema|responseSchema/i.test(ex.message)) return gemini(m, key, prompt, schema, false);
+        throw ex;
+      }
+    };
+    try { return { data: await attempt(model), model }; }
+    catch (ex) {
+      const unavailable = ex.status === 404 || (ex.status === 403 && /model/i.test(ex.message)) || /not found|no longer available|not supported for generateContent/i.test(ex.message);
+      if (unavailable && model !== GM_FALLBACK) {
+        gmStatus(`${model}: ${t("gmFallback")} ${GM_FALLBACK}…`);
+        model = GM_FALLBACK;
+        return { data: await attempt(model), model };
+      }
+      throw ex;
+    }
+  }
+
+  function normalizeKey(k) {
+    const m = String(k || "").trim().match(/^([A-Ga-g])\s*([#♯b♭]?)\s*(major|maj|minor|min|m)?\b/i);
+    if (!m) return "";
+    const acc = m[2] === "♯" ? "#" : m[2] === "♭" ? "b" : m[2];
+    const mode = m[3] && /^m(in(or)?)?$/i.test(m[3]) && m[3] !== "M" ? "minor" : "major";
+    return `${m[1].toUpperCase()}${acc} ${mode}`;
+  }
+  function normalizeLang(l) {
+    const v = String(l || "").trim().toLowerCase(); if (!v) return "";
+    if (LANG_NAME[v]) return v;
+    const byName = Object.entries(LANG_NAME).find(([, n]) => n.toLowerCase() === v || v.startsWith(n.toLowerCase()));
+    if (byName) return byName[0];
+    if (v.includes("ไทย")) return "th";
+    return "";
+  }
+  function flashModules(sel) { $$(sel).forEach((m) => { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }); }
+
+  function applyIdea(r) {
+    gmUndo = uiState();
+    const instrumental = !!r.instrumental || !String(r.lyrics || "").replace(/\[[^\]]*\]/g, "").trim();
+    $("#style").value = String(r.caption || "").trim();
+    $("#bpm").value = Number.isFinite(+r.bpm) && +r.bpm >= 30 && +r.bpm <= 300 ? Math.round(+r.bpm) : "";
+    const key = normalizeKey(r.key);
+    if (key) { const sel = $("#keyscale"); if (![...sel.options].some((o) => o.value === key)) sel.add(new Option(key.toUpperCase(), key)); sel.value = key; } else $("#keyscale").value = "";
+    $("#timesig").value = "";
+    if (Number.isFinite(+r.duration)) $("#duration").value = Math.min(600, Math.max(15, Math.round(+r.duration / 5) * 5));
+    S.vocal = instrumental ? "instrumental" : "vocal"; setSegmented("#vocal-mode", S.vocal);
+    if (!instrumental) {
+      $("#lyrics").value = String(r.lyrics || "").trim();
+      $("#voice").value = ["male", "female", "duet"].includes(r.voice) ? r.voice : "";
+      $("#language").value = normalizeLang(r.language);
+    }
+    if (r.title) $("#title").value = String(r.title).slice(0, 80);
+    $$(".preset").forEach((x) => x.classList.remove("active"));
+    sync();
+    flashModules("#console-body > .module:not(.composer)");
+  }
+
+  function showResult(title, model, grid, body) {
+    $("#gm-result-title").textContent = title;
+    $("#gm-result-model").textContent = model;
+    $("#gm-result-grid").innerHTML = grid.map(([k, v, wide]) => `<div class="${wide ? "wide" : ""}">${esc(k)}<b>${esc(v)}</b></div>`).join("");
+    $("#gm-out").textContent = body;
+    $("#gm-result").hidden = false;
+  }
+
+  $("#gm-run").addEventListener("click", async () => {
+    const key = gmKey.value.trim();
+    if (!key) { gmStatus(t("noKey"), true); gmKey.focus(); return; }
+    localStorage.setItem("rmb.gemini.key", key);
+    const btn = $("#gm-run");
+    let prompt, schema;
+    if (gmMode === "idea") {
+      const idea = $("#gm-idea").value.trim();
+      if (!idea) { gmStatus(t("gmNeedIdea"), true); $("#gm-idea").focus(); return; }
+      prompt = ideaPrompt(idea, $("#gm-idea-lang").value); schema = IDEA_SCHEMA;
+    } else {
+      const lyrics = $("#lyrics").value.trim();
+      if (!lyrics || S.vocal === "instrumental") { gmStatus(t("gmNeedLyrics"), true); return; }
+      prompt = polishPrompt(lyrics, $("#gm-notes").value.trim()); schema = POLISH_SCHEMA;
+    }
+    btn.disabled = true; btn.classList.add("busy"); gmStatus(t("writing"));
     try {
-      const res = await fetch(`${GM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: task === "translate" ? 0.4 : 0.9 } }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data.error && data.error.message) || res.statusText);
-      const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-      let text = parts.map((p) => p.text || "").join("").trim();
-      text = text.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "").trim();
-      if (!text) throw new Error("Empty response" + (data.promptFeedback ? `: ${JSON.stringify(data.promptFeedback)}` : ""));
-      $("#gm-out").textContent = text; $("#gm-out-wrap").hidden = false; gmStatus(t("done"));
-    } catch (ex) { gmStatus(ex.message, true); }
-    finally { $("#gm-run").disabled = false; }
+      const { data, model } = await callGemini(prompt, schema);
+      if (gmMode === "idea") {
+        if (!data || typeof data.caption !== "string" || !data.caption.trim()) throw new Error("Gemini returned no caption");
+        applyIdea(data);
+        showResult(t("gmIdeaDone"), model, [
+          ["TITLE", data.title || "—", true], ["BPM", data.bpm ?? "—"], ["KEY", normalizeKey(data.key) || data.key || "—"],
+          ["DURATION", data.duration ? `${data.duration}s` : "—"], ["LANG", data.instrumental ? "BGM" : (data.language || "—")],
+          ["VOICE", data.voice || "—"], ["CAPTION", data.caption, true],
+        ], data.instrumental ? "(instrumental)" : String(data.lyrics || ""));
+        $("#gm-polish-actions").hidden = true; $("#gm-undo").hidden = false;
+        gmStatus(t("gmApplied")); toast(t("gmApplied"));
+        if ($("#gm-autorender").checked) setTimeout(() => $("#gen-btn").click(), 300);
+      } else {
+        gmPolished = String((data && data.lyrics) || "").trim();
+        if (!gmPolished) throw new Error("Gemini returned no lyrics");
+        showResult(t("gmPolishDone"), model, [["NOTES", data.notes || "—", true]], gmPolished);
+        $("#gm-polish-actions").hidden = false;
+        gmStatus(t("done"));
+      }
+    } catch (ex) {
+      gmStatus(ex.message, true);
+    } finally { btn.disabled = false; btn.classList.remove("busy"); }
   });
-  $("#gm-replace").addEventListener("click", () => { $("#lyrics").value = $("#gm-out").textContent; S.vocal = "vocal"; setSegmented("#vocal-mode", "vocal"); sync(); });
-  $("#gm-append").addEventListener("click", () => { const v = $("#lyrics").value.trimEnd(); $("#lyrics").value = (v ? v + "\n\n" : "") + $("#gm-out").textContent; S.vocal = "vocal"; setSegmented("#vocal-mode", "vocal"); sync(); });
+
+  $("#gm-apply").addEventListener("click", () => {
+    if (!gmPolished) return;
+    gmUndo = uiState();
+    $("#lyrics").value = gmPolished; sync(); flashModules("#lyric-module");
+    $("#gm-undo").hidden = false; toast(t("gmApplied"));
+  });
+  $("#gm-undo").addEventListener("click", () => { if (gmUndo) { loadUi(gmUndo); gmUndo = null; $("#gm-undo").hidden = true; toast(t("gmUndone")); } });
 
   // ================================================================== jobs / queue
   function upsertJob(job) {

@@ -38,30 +38,18 @@ Keyboard: `Space` pause/resume, `X` play, `V` stop, `Z` previous, `B` next.
 
 **What the model can't do from ComfyUI**, so the deck doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
 
-### AI lyric assistant (optional)
+### AI Composer (Gemini, optional)
 
-Open the drawer in Rack 02, paste a [Gemini API key](https://aistudio.google.com/apikey), choose *Draft*, *Refine* or *Translate TH ⇄ EN*, then *Replace* or *Append*.
-The key is kept only in your browser's `localStorage` and is sent straight to `generativelanguage.googleapis.com`; the Colab server never sees it.
-The default model is `gemini-3.6-flash`; press **LIST MODELS** to pick any model your key can use.
+The **AI COMPOSER (GEMINI)** module at the top of Rack 02 runs entirely in your browser: the Colab server never sees your key or prompts.
+Paste a [Google AI Studio API key](https://aistudio.google.com/apikey) (kept in `localStorage`), pick a model, then choose a mode:
 
-```
-GitHub (code/UI) ──git pull──▶ Colab GPU runtime ──▶ cloudflared ──▶ your phone / browser
-                                 ├─ ComfyUI  (127.0.0.1:8188, API only)
-                                 └─ server.py (FastAPI :8000, serves web_ui + /ws relay)
-Google Drive ◀── model (once) + every generated song (.mp3/.flac/.opus + .json settings)
-```
+| Mode | What it does |
+|---|---|
+| **A · Idea → Full Track** | Type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`). Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the console; tick **RENDER WHEN DONE** to queue the song straight away. **UNDO** restores the previous patch. |
+| **B · Polish Lyrics** | Sends the lyrics in Module B (with the style and BPM for context) and gets back a version with balanced syllable counts, better rhyme and correct section tags. You see a preview first, then **APPLY TO LYRICS**. |
 
-## Quick start
-
-1. Push this repo to GitHub (or fork it). If you rename it, change `GITHUB_REPO` in cell 1 of the notebook and the badge link above.
-2. Click **Open in Colab**, then `Runtime → Change runtime type → GPU`.
-3. `Runtime → Run all`. Allow Google Drive access when asked.
-4. The first run downloads the 6.92 GB checkpoint to Drive (about 3–8 minutes). Later runs skip this.
-5. Open the **trycloudflare.com** link printed by cell 6 and make music.
-
-> **Private repo?** Colab can't clone a private repo anonymously. Either make the repo public, or set
-> `GITHUB_REPO` to `https://<token>@github.com/<you>/rmb-music-colab.git` using a fine-grained read-only token
-> (better: store it in Colab Secrets and build the URL in cell 1).
+It calls `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `responseMimeType: application/json` and a response schema.
+The default model is `gemini-2.5-flash`. Google now serves 2.5 models only to accounts that already used them, so if your key gets "not found", the composer retries once with `gemini-3.8-flash` and tells you. **LIST MODELS** shows every model your key can use.
 
 ## Google Drive layout
 

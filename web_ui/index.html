@@ -133,6 +133,92 @@
         </div>
         <form class="unit-body" id="console-body" autocomplete="off">
 
+          <!-- ---- Module 0 : AI Composer (Gemini, client-side) ---- -->
+          <details class="module composer" id="composer">
+            <summary class="module-head composer-head">
+              <h3><span class="drawer-led"></span> AI COMPOSER (GEMINI)</h3>
+              <span class="node-map" data-i18n="composerMap">IDEA → #2 Caption · #3 Lyrics · BPM · KEY · #4 Duration</span>
+            </summary>
+            <div class="composer-body">
+              <div class="ctrl-grid">
+                <div class="ctrl ctrl-wide">
+                  <label class="lbl" for="gm-key" data-i18n="gmKey">GOOGLE AI STUDIO API KEY (stored only in this browser)</label>
+                  <div class="inline">
+                    <input id="gm-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+                    <button type="button" class="hw-btn hw-sm" id="gm-forget" data-i18n="forget">FORGET</button>
+                    <a class="hw-btn hw-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="getKey">GET KEY</a>
+                  </div>
+                </div>
+                <div class="ctrl ctrl-wide">
+                  <label class="lbl" for="gm-model" data-i18n="gmModel">MODEL</label>
+                  <div class="inline">
+                    <input id="gm-model" list="gm-models" value="gemini-2.5-flash" spellcheck="false">
+                    <datalist id="gm-models">
+                      <option value="gemini-2.5-flash"></option>
+                      <option value="gemini-3.8-flash"></option>
+                      <option value="gemini-3.6-flash"></option>
+                      <option value="gemini-3.5-flash-lite"></option>
+                    </datalist>
+                    <button type="button" class="hw-btn hw-sm" id="gm-list" data-i18n="listModels">LIST MODELS</button>
+                  </div>
+                </div>
+                <div class="ctrl ctrl-wide">
+                  <span class="lbl" data-i18n="gmModeLbl">MODE</span>
+                  <div class="segmented" id="gm-mode">
+                    <button type="button" class="seg active" data-value="idea" data-i18n="gmModeIdea">A · IDEA → FULL TRACK</button>
+                    <button type="button" class="seg" data-value="polish" data-i18n="gmModePolish">B · POLISH LYRICS</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gm-pane" id="gm-pane-idea">
+                <label class="lbl" for="gm-idea" data-i18n="gmIdeaLbl">SONG CONCEPT (Thai or English)</label>
+                <textarea id="gm-idea" rows="3" data-i18n-ph="gmIdeaPh" placeholder="เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก"></textarea>
+                <div class="ctrl-grid">
+                  <div class="ctrl">
+                    <label class="lbl" for="gm-idea-lang" data-i18n="gmLyricLang">LYRIC LANGUAGE</label>
+                    <select id="gm-idea-lang">
+                      <option value="auto" data-i18n="gmAutoLang">SAME AS CONCEPT</option>
+                      <option value="th">ไทย / THAI</option>
+                      <option value="en">ENGLISH</option>
+                      <option value="ja">日本語 / JAPANESE</option>
+                      <option value="zh">中文 / CHINESE</option>
+                      <option value="ko">한국어 / KOREAN</option>
+                      <option value="instrumental" data-i18n="gmInstOnly">NO LYRICS (INSTRUMENTAL)</option>
+                    </select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="toggle toggle-sm">
+                      <input id="gm-autorender" type="checkbox">
+                      <span class="toggle-led"></span><b data-i18n="gmAutoRender">RENDER WHEN DONE</b>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gm-pane" id="gm-pane-polish" hidden>
+                <p class="hint" data-i18n="gmPolishHint">Takes the lyrics in Module B and fixes syllable count, rhyme, line length and section tags so the model can sing them without rushing.</p>
+                <label class="lbl" for="gm-notes" data-i18n="gmNotesLbl">NOTES (optional)</label>
+                <textarea id="gm-notes" rows="2" data-i18n-ph="gmNotesPh" placeholder="e.g. keep the chorus hook, make verse 2 sadder"></textarea>
+              </div>
+
+              <div class="inline">
+                <button type="button" class="hw-btn gm-run" id="gm-run"><span class="led led-cyan"></span> <span id="gm-run-label">COMPOSE</span></button>
+                <button type="button" class="hw-btn hw-sm" id="gm-undo" hidden data-i18n="gmUndo">UNDO</button>
+                <span class="gm-status" id="gm-status"></span>
+              </div>
+
+              <div class="lcd gm-result" id="gm-result" hidden>
+                <div class="lcd-caption-head"><span id="gm-result-title">RESULT</span><span id="gm-result-model"></span></div>
+                <div class="gm-result-grid" id="gm-result-grid"></div>
+                <pre class="gm-out" id="gm-out"></pre>
+                <div class="inline" id="gm-polish-actions" hidden>
+                  <button type="button" class="hw-btn hw-sm" id="gm-apply" data-i18n="gmApply">APPLY TO LYRICS</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
           <!-- ---- Module A : Patch & Style ---- -->
           <div class="module">
             <div class="module-head">
@@ -221,61 +307,6 @@
               <div class="lyric-lock" id="lyric-lock" hidden><span data-i18n="lyricsLocked">🔒 INSTRUMENTAL / BGM — LYRICS MUTED</span></div>
             </div>
 
-            <details class="drawer" id="ai-drawer">
-              <summary><span class="drawer-led"></span> <span data-i18n="aiTitle">AI LYRIC ASSISTANT · GEMINI</span></summary>
-              <div class="drawer-body">
-                <div class="ctrl-grid">
-                  <div class="ctrl ctrl-wide">
-                    <label class="lbl" for="gm-key" data-i18n="gmKey">GEMINI API KEY (stored only in this browser)</label>
-                    <div class="inline">
-                      <input id="gm-key" type="password" placeholder="AIza…" autocomplete="off">
-                      <button type="button" class="hw-btn hw-sm" id="gm-forget" data-i18n="forget">FORGET</button>
-                    </div>
-                  </div>
-                  <div class="ctrl ctrl-wide">
-                    <label class="lbl" for="gm-model" data-i18n="gmModel">MODEL</label>
-                    <div class="inline">
-                      <input id="gm-model" list="gm-models" value="gemini-3.6-flash">
-                      <datalist id="gm-models"></datalist>
-                      <button type="button" class="hw-btn hw-sm" id="gm-list" data-i18n="listModels">LIST MODELS</button>
-                    </div>
-                  </div>
-                  <div class="ctrl">
-                    <label class="lbl" for="gm-task" data-i18n="gmTask">TASK</label>
-                    <select id="gm-task">
-                      <option value="draft" data-i18n="gmDraft">DRAFT NEW LYRICS</option>
-                      <option value="refine" data-i18n="gmRefine">REFINE CURRENT LYRICS</option>
-                      <option value="translate" data-i18n="gmTranslate">TRANSLATE TH ⇄ EN</option>
-                    </select>
-                  </div>
-                  <div class="ctrl">
-                    <label class="lbl" for="gm-lang" data-i18n="gmLang">OUTPUT LANGUAGE</label>
-                    <select id="gm-lang">
-                      <option value="Thai">ไทย / THAI</option>
-                      <option value="English">ENGLISH</option>
-                      <option value="Japanese">日本語 / JAPANESE</option>
-                      <option value="Chinese">中文 / CHINESE</option>
-                      <option value="Korean">한국어 / KOREAN</option>
-                    </select>
-                  </div>
-                  <div class="ctrl ctrl-wide">
-                    <label class="lbl" for="gm-brief" data-i18n="gmBrief">BRIEF (story, mood, names, hook ideas)</label>
-                    <textarea id="gm-brief" rows="2" data-i18n-ph="gmBriefPh" placeholder="e.g. A birthday song for Maya, fun and warm, hook: 'turn the music up'"></textarea>
-                  </div>
-                </div>
-                <div class="inline">
-                  <button type="button" class="hw-btn" id="gm-run"><span class="led led-cyan"></span> <span data-i18n="gmRun">WRITE</span></button>
-                  <span class="gm-status" id="gm-status"></span>
-                </div>
-                <div class="gm-out-wrap" id="gm-out-wrap" hidden>
-                  <pre class="gm-out" id="gm-out"></pre>
-                  <div class="inline">
-                    <button type="button" class="hw-btn hw-sm" id="gm-replace" data-i18n="gmReplace">REPLACE LYRICS</button>
-                    <button type="button" class="hw-btn hw-sm" id="gm-append" data-i18n="gmAppend">APPEND</button>
-                  </div>
-                </div>
-              </div>
-            </details>
           </div>
 
           <!-- ---- Module C : Engine & Render ---- -->

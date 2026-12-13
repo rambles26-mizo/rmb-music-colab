@@ -364,3 +364,25 @@ input:focus, textarea:focus, select:focus { border-color: var(--cyan); box-shado
 @media (prefers-reduced-motion: reduce) {
   .marquee-track, .brand-badge i, .led.blink, .led.pulse, .rec-dot { animation: none; }
 }
+
+/* ---------- AI composer module ---------- */
+.composer { display: block; padding: 0; border-color: rgba(6, 182, 212, .28);
+  background: linear-gradient(180deg, rgba(6,182,212,.06), rgba(5,8,13,.35) 60%); }
+.composer-head { cursor: pointer; list-style: none; padding: 12px; margin: 0; }
+.composer-head::-webkit-details-marker { display: none; }
+.composer-head h3 { display: flex; align-items: center; gap: 8px; color: var(--cyan); text-shadow: 0 0 8px rgba(6,182,212,.45); }
+.composer-head::after { content: "▸"; color: var(--cyan); margin-left: auto; transition: transform .2s; }
+.composer[open] .composer-head::after { transform: rotate(90deg); }
+.composer[open] .composer-head .drawer-led { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.composer-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.gm-pane { display: flex; flex-direction: column; gap: 8px; }
+#gm-idea, #gm-notes { font-family: var(--ui); color: #c9f7da; font-size: 14px; }
+.gm-run { flex-direction: row; gap: 8px; font-family: var(--mono); font-size: 13px; letter-spacing: .14em; min-height: 42px; padding: 8px 16px; color: var(--cyan); }
+.gm-run.busy .led { animation: blink .6s steps(2, start) infinite; }
+.gm-result { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.gm-result-grid { display: grid; gap: 6px 14px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); font-size: 12px; }
+.gm-result-grid div { color: rgba(34,197,94,.7); }
+.gm-result-grid b { display: block; color: var(--cyan); font-weight: 400; text-shadow: 0 0 6px rgba(6,182,212,.5); word-break: break-word; }
+.gm-result-grid .wide { grid-column: 1 / -1; }
+.module.flash { animation: flash 1.2s ease-out 1; }
+@keyframes flash { 0% { box-shadow: 0 0 0 2px var(--cyan), 0 0 24px rgba(6,182,212,.5); } 100% { box-shadow: 0 1px 0 rgba(255,255,255,.04); } }
