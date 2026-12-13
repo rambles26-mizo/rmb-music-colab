@@ -173,7 +173,8 @@ COMFY_URL=http://127.0.0.1:8188 RMB_OUTPUT_DIR=./outputs python server.py
 | **Checkpoint missing** | Re-run cell 5. The Drive file must be ~6.92 GB; delete a partial file and retry. |
 | `Value not in list` / unknown node `TextEncodeAceMusicFlash` | ComfyUI is too old. Keep `COMFYUI_BRANCH = master` and re-run cell 4. |
 | CUDA out of memory | Shorter max duration, *No score* mode, or a bigger GPU (L4/A100). |
-| Link stopped working | Colab runtime disconnected or tunnel restarted; re-run cell 6 for a new link. |
+| Link stopped working | Cell 6 keeps running and restarts a dropped tunnel (it prints the new link). If the runtime disconnected, re-run cell 6. |
+| `Tunnel did not start` / no trycloudflare link | Cell 6 now retries 3× over HTTP/2 (Colab often blocks QUIC), prints the cloudflared log, and always shows the **Colab proxy** fallback link (works in the browser signed in to the same Google account). trycloudflare.com can also be rate-limited; wait a minute and re-run. |
 | Download from Hugging Face is slow / 429 | Add `HF_TOKEN` in Colab Secrets (🔑). |
 | `git clone` fails | Repo is private: see the *Private repo?* note above. |
 
