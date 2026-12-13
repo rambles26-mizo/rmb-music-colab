@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets / local config
+.env
+.env.*
+*.token
+
+# Model weights (keep them on Google Drive, never in git)
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+models/
+checkpoints/
+
+# Generated / temporary audio
+*.mp3
+*.flac
+*.opus
+*.wav
+*.ogg
+*.part
+output/
+outputs/
+tmp/
+temp/
+.trash/
+
+# ComfyUI / runtime logs
+ComfyUI/
+*.log
+cloudflared*
+
+# Editors / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

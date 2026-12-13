@@ -7,10 +7,42 @@ Code lives on GitHub, the model and your songs live on Google Drive.
 
 สร้างเพลงด้วย ACE Music V1 Flash ผ่าน ComfyUI บน Colab โดยใช้หน้าเว็บที่ใช้งานง่าย (มีภาษาไทย) โมเดลและเพลงที่สร้างจะเก็บไว้ใน Google Drive
 
-- Vocal + lyrics **or** instrumental / BGM (leave lyrics empty or switch on *Instrumental*)
-- 15 s to 10 min per song, 48 kHz stereo, 30+ languages including Thai
-- Section tags: `[Intro]` `[Verse]` `[Pre-Chorus]` `[Chorus]` `[Bridge]` `[Outro]`
-- Live progress, queue, cancel, Drive library with player, waveform visualizer, download, rename, reuse settings
+- Vocal + lyrics **or** instrumental / BGM, 15 s to 10 min per song, 48 kHz stereo, 30+ languages including Thai
+- A modern Winamp / hi-fi rack UI (Thai / English), mobile-first with collapsible rack units
+
+## The deck
+
+| Rack | What it does |
+|---|---|
+| **01 Master Deck** | LCD with 7-segment timer, scrolling marquee (title, style, BPM, key), real-time Web Audio spectrum analyzer, waveform seek bar, PREV / PLAY / PAUSE / STOP / NEXT / LOOP (off, all, one), volume and speed, status LEDs (green ready, amber rendering, red disconnected), live step progress, GPU VRAM readout |
+| **02 Synth & Lyric Console** | Style presets, vocal mode, BPM, key, meter, voice type, lyric language, lyric editor with section tag pills, optional Gemini lyric assistant, duration, variations, and a TECH / K-SAMPLER drawer |
+| **03 Playlist / Tape Library** | Render queue plus a Winamp-style playlist of everything in `RMB_Music_Output` with index, length, Play, Download, Load Patch and Delete |
+
+Keyboard: `Space` pause/resume, `X` play, `V` stop, `Z` previous, `B` next.
+
+### Every control and the node it drives
+
+| Control | Workflow node / input |
+|---|---|
+| Style, BPM, key, meter, voice type, lyric language, vocal mode → composed **CAPTION OUT** (shown live) | `#2 Caption` (PrimitiveStringMultiline) → ABC + Encoder `caption` |
+| Lyrics (sent empty in Instrumental mode, which the model treats as `[Instrumental]`) | `#3 Lyrics` → ABC + Encoder `lyrics` |
+| LOCK TO PLAN (off by default) | `plan_mode = use supplied plan` with a YAML plan (`bpm`, `caption`, `keyscale`, `language`, `timesignature`) on `#6`, or on `#7` when the score node is off |
+| Max duration (15–600 s) | `#4 Duration` (PrimitiveFloat). It is a ceiling; the encoder decides the real length |
+| Seed (lock / randomize) | `#5 SeedNode` → ABC, Encoder and KSampler |
+| Variations 1–4 | One queued render per variation with seed, seed+1, … (different songs) |
+| Steps, CFG, Sampler, Scheduler | `#10 KSampler` (sampler / scheduler lists are read live from ComfyUI) |
+| Structure: score first / auto score / no score | `#6 AceMusicFlashGenerateABC` wired in, or removed with `#7 use_abc` true / false |
+| Music temp, Music top-p, Score temp | `#7 music_temperature`, `music_top_p`, `abc_temperature` (and `#6 abc_temperature`) |
+| Format | `#13 SaveAudioAdvanced`: mp3 (V0 / 320k), flac, opus. **WAV** is rendered as FLAC and converted to 24-bit WAV with ffmpeg by the server |
+| Checkpoint (read-only) | `#1 CheckpointLoaderSimple` |
+
+**What the model can't do from ComfyUI**, so the deck doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
+
+### AI lyric assistant (optional)
+
+Open the drawer in Rack 02, paste a [Gemini API key](https://aistudio.google.com/apikey), choose *Draft*, *Refine* or *Translate TH ⇄ EN*, then *Replace* or *Append*.
+The key is kept only in your browser's `localStorage` and is sent straight to `generativelanguage.googleapis.com`; the Colab server never sees it.
+The default model is `gemini-3.6-flash`; press **LIST MODELS** to pick any model your key can use.
 
 ```
 GitHub (code/UI) ──git pull──▶ Colab GPU runtime ──▶ cloudflared ──▶ your phone / browser
@@ -36,7 +68,7 @@ Google Drive ◀── model (once) + every generated song (.mp3/.flac/.opus + .
 | Path | Contents |
 |---|---|
 | `MyDrive/ComfyUI/RMB_Music_Source/ace_music_v1_flash_int8_convrot.safetensors` | The model (6.92 GB, downloaded once, symlinked into `ComfyUI/models/checkpoints/`) |
-| `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.mp3` plus a `.json` with caption, lyrics, seed and settings |
+| `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full console patch (used by *Load Patch*) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.trash/` | Songs you delete in the studio (empty it yourself in Drive) |
 
 ## Model facts (checked 2026-12-13)
@@ -71,7 +103,7 @@ export from ComfyUI (*Workflow → Export (API)*) as long as you keep those titl
 
 | Option | What happens |
 |---|---|
-| Score first (default) | `AceMusicFlashGenerateABC` writes an ABC score + plan, wired into the encoder. Best structure. |
+| Score first (default, official template) | `AceMusicFlashGenerateABC` writes an ABC score + plan, wired into the encoder. Best structure. |
 | Auto score | ABC node removed, encoder writes its own score (`use_abc = true`). |
 | No score | ABC node removed, no score. Fastest, uses least VRAM. |
 
@@ -99,7 +131,9 @@ Lyrics:
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | ComfyUI reachable? checkpoint visible? GPU info |
-| POST | `/api/generate` | `{caption, lyrics, instrumental, title, duration, seed, steps, cfg, score_mode, format, quality, client_id}` → job |
+| POST | `/api/generate` | `{caption, lyrics, instrumental, title, duration, seed, steps, cfg, sampler_name, scheduler, score_mode, music_temperature, music_top_p, abc_temperature, lock_plan, bpm, keyscale, timesignature, language, variations, format, quality, ui, client_id}` → `{jobs: [...]}` |
+| GET | `/api/options` | KSampler sampler / scheduler names from the running ComfyUI |
+| GET | `/api/stats` | GPU / VRAM telemetry |
 | GET | `/api/jobs`, `/api/jobs/{prompt_id}` | Job status (`queued → running → saving → done / error / cancelled`) |
 | DELETE | `/api/jobs/{prompt_id}` | Remove from queue or interrupt |
 | POST | `/api/interrupt` | Stop whatever is running |

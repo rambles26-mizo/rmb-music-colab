@@ -3,177 +3,433 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0b10">
-  <title>ACE Music Flash Studio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5c8a'/%3E%3Cpath d='M12 22V9l11-2v13' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='10' cy='22' r='3' fill='white'/%3E%3Ccircle cx='21' cy='20' r='3' fill='white'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0B0E14">
+  <title>RMB · ACE Music Flash Deck</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0E14'/%3E%3Crect x='5' y='16' width='3' height='11' fill='%2322C55E'/%3E%3Crect x='10' y='10' width='3' height='17' fill='%2322C55E'/%3E%3Crect x='15' y='5' width='3' height='22' fill='%23F59E0B'/%3E%3Crect x='20' y='12' width='3' height='15' fill='%2322C55E'/%3E%3Crect x='25' y='18' width='3' height='9' fill='%2306B6D4'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
+  <!-- ===================== CHASSIS TOP ===================== -->
+  <header class="chassis-top">
     <div class="brand">
-      <span class="logo" aria-hidden="true">♪</span>
+      <div class="brand-badge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div>
-        <h1>ACE Music Flash <span class="accent">Studio</span></h1>
-        <p class="sub" data-i18n="subtitle">ComfyUI · Colab · Google Drive</p>
+        <div class="brand-name">RMB <span>ACE·MUSIC</span> FLASH</div>
+        <div class="brand-sub">HI-FI GENERATIVE AUDIO DECK · COMFYUI / COLAB / DRIVE</div>
       </div>
     </div>
-    <div class="top-actions">
-      <span id="status-pill" class="pill pill-wait" title=""><span class="dot"></span><span id="status-text" data-i18n="connecting">Connecting…</span></span>
-      <button id="lang-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Language">TH</button>
+    <div class="status-strip">
+      <div class="led-group" title="ComfyUI online / ready">
+        <span id="led-ready" class="led led-green"></span><span class="led-label">READY</span>
+      </div>
+      <div class="led-group" title="Rendering audio">
+        <span id="led-render" class="led led-amber"></span><span class="led-label">RENDER</span>
+      </div>
+      <div class="led-group" title="Disconnected">
+        <span id="led-link" class="led led-red"></span><span class="led-label">LINK</span>
+      </div>
+      <div class="vram lcd-mini" title="GPU memory">
+        <span id="gpu-name">GPU —</span>
+        <span class="vram-bar"><span id="vram-fill"></span></span>
+        <span id="vram-text">VRAM —</span>
+      </div>
+      <button id="lang-btn" class="hw-btn hw-sm" type="button" aria-label="Language">TH</button>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="create" role="tab" data-i18n="tabCreate">Create</button>
-    <button class="tab" data-tab="library" role="tab"><span data-i18n="tabLibrary">Library</span> <span id="lib-count" class="count">0</span></button>
-  </nav>
-
-  <main class="layout">
-    <!-- ============ CREATE ============ -->
-    <section id="panel-create" class="panel create-panel">
-      <form id="gen-form" class="card form-card" autocomplete="off">
-        <div class="field">
-          <label for="title" data-i18n="title">Song title</label>
-          <input id="title" type="text" maxlength="80" data-i18n-ph="titlePh" placeholder="Optional – used for the file name">
-        </div>
-
-        <div class="field">
-          <div class="label-row">
-            <label for="caption" data-i18n="caption">Style & sound</label>
-            <span class="counter" id="char-count">0 / 4096</span>
+  <main class="rack">
+    <!-- ===================== RACK 1 : MASTER DECK ===================== -->
+    <section class="unit unit-deck" id="unit-deck">
+      <div class="unit-head">
+        <span class="screw"></span>
+        <h2><span class="unit-no">01</span> MASTER DECK</h2>
+        <span class="unit-tag" data-i18n="deckTag">PLAYER · SPECTRUM · TELEMETRY</span>
+        <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="deck-body">▾</button>
+        <span class="screw"></span>
+      </div>
+      <div class="unit-body" id="deck-body">
+        <div class="deck-grid">
+          <div class="lcd lcd-main">
+            <div class="lcd-row lcd-top">
+              <span class="lcd-chip" id="lcd-state">STOP</span>
+              <span class="lcd-chip cyan" id="lcd-format">---</span>
+              <span class="lcd-chip amber" id="lcd-loop">LOOP OFF</span>
+              <span class="lcd-chip" id="lcd-index">--/--</span>
+            </div>
+            <div class="timer" aria-live="off">
+              <span class="timer-ghost">88:88</span>
+              <span id="time-cur" class="timer-val">00:00</span>
+              <span class="timer-sep">/</span>
+              <span id="time-dur" class="timer-total">00:00</span>
+            </div>
+            <div class="marquee" aria-label="Now playing">
+              <div class="marquee-track"><span id="marquee-text">*** ACE MUSIC FLASH DECK *** LOAD A TRACK FROM THE TAPE LIBRARY ***</span></div>
+            </div>
+            <div class="lcd-row lcd-meta">
+              <span>BPM <b id="meta-bpm">---</b></span>
+              <span>KEY <b id="meta-key">---</b></span>
+              <span>SEED <b id="meta-seed">---</b></span>
+              <span>LEN <b id="meta-len">---</b></span>
+            </div>
           </div>
-          <textarea id="caption" rows="4" required data-i18n-ph="captionPh"
-            placeholder="Genre, mood, tempo, key, instruments, voice, production. Name the language if lyrics are not English."></textarea>
-          <div class="chips" id="style-chips"></div>
+          <div class="lcd lcd-spectrum">
+            <canvas id="spectrum" aria-hidden="true"></canvas>
+            <div class="spectrum-label">SPECTRUM ANALYZER · 20Hz–20kHz</div>
+          </div>
         </div>
 
-        <div class="field">
-          <div class="label-row">
-            <label for="lyrics" data-i18n="lyrics">Lyrics</label>
-            <label class="switch">
-              <input id="instrumental" type="checkbox">
-              <span class="slider"></span>
-              <span data-i18n="instrumental">Instrumental / BGM</span>
+        <div class="lcd lcd-wave">
+          <canvas id="waveform" aria-label="Waveform seek bar"></canvas>
+          <div class="wave-hint" id="wave-hint">NO TAPE LOADED</div>
+        </div>
+
+        <div class="transport">
+          <div class="transport-btns">
+            <button class="hw-btn" id="btn-prev" type="button" title="Previous">⏮<small>PREV</small></button>
+            <button class="hw-btn hw-play" id="btn-play" type="button" title="Play">▶<small>PLAY</small></button>
+            <button class="hw-btn" id="btn-pause" type="button" title="Pause">⏸<small>PAUSE</small></button>
+            <button class="hw-btn" id="btn-stop" type="button" title="Stop">⏹<small>STOP</small></button>
+            <button class="hw-btn" id="btn-next" type="button" title="Next">⏭<small>NEXT</small></button>
+            <button class="hw-btn" id="btn-loop" type="button" title="Loop mode">⟲<small id="loop-label">LOOP</small></button>
+            <a class="hw-btn" id="btn-dl" href="#" download title="Download">⤓<small>SAVE</small></a>
+          </div>
+          <div class="transport-sliders">
+            <label class="fader">
+              <span>VOL</span>
+              <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85">
+              <b id="vol-val">85</b>
+            </label>
+            <label class="fader">
+              <span>SPEED</span>
+              <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
+              <b id="speed-val">1.00×</b>
             </label>
           </div>
-          <div class="chips tag-chips" id="tag-chips">
-            <button type="button" class="chip chip-tag" data-tag="[Intro]">[Intro]</button>
-            <button type="button" class="chip chip-tag" data-tag="[Verse]">[Verse]</button>
-            <button type="button" class="chip chip-tag" data-tag="[Pre-Chorus]">[Pre-Chorus]</button>
-            <button type="button" class="chip chip-tag" data-tag="[Chorus]">[Chorus]</button>
-            <button type="button" class="chip chip-tag" data-tag="[Bridge]">[Bridge]</button>
-            <button type="button" class="chip chip-tag" data-tag="[Outro]">[Outro]</button>
-          </div>
-          <textarea id="lyrics" rows="10" data-i18n-ph="lyricsPh"
-            placeholder="[Verse]&#10;Write your lyrics here…&#10;&#10;[Chorus]&#10;Leave empty (or switch on Instrumental) for BGM"></textarea>
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <div class="label-row">
-              <label for="duration" data-i18n="duration">Max duration</label>
-              <span class="value" id="duration-val">1:00</span>
-            </div>
-            <input id="duration" type="range" min="15" max="600" step="5" value="60">
-            <div class="range-marks"><span>0:15</span><span>5:00</span><span>10:00</span></div>
+        <div class="render-meter">
+          <div class="render-row">
+            <span class="render-label">RENDER</span>
+            <div class="seg-bar"><span id="render-fill"></span></div>
+            <span class="render-pct" id="render-pct">IDLE</span>
           </div>
-          <div class="field">
-            <label for="seed" data-i18n="seed">Seed</label>
-            <div class="seed-row">
-              <input id="seed" type="number" min="-1" value="-1" step="1">
-              <button type="button" id="seed-dice" class="btn btn-ghost btn-icon" title="Random">🎲</button>
-            </div>
-            <small class="hint" data-i18n="seedHint">-1 = random every time</small>
-          </div>
+          <div class="render-stage" id="render-stage">—</div>
         </div>
-
-        <details class="advanced">
-          <summary data-i18n="advanced">Advanced settings</summary>
-          <div class="grid-2">
-            <div class="field">
-              <label for="score-mode" data-i18n="scoreMode">Song structure</label>
-              <select id="score-mode">
-                <option value="abc" data-i18n="scoreAbc">Score first (best structure)</option>
-                <option value="auto" data-i18n="scoreAuto">Auto score (balanced)</option>
-                <option value="fast" data-i18n="scoreFast">No score (fastest)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="format" data-i18n="format">Format</label>
-              <select id="format">
-                <option value="mp3|V0">MP3 · V0</option>
-                <option value="mp3|320k">MP3 · 320k</option>
-                <option value="flac|">FLAC · lossless</option>
-                <option value="opus|192k">Opus · 192k</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="steps" data-i18n="steps">Steps</label>
-              <input id="steps" type="number" min="1" max="100" value="15">
-            </div>
-            <div class="field">
-              <label for="cfg">CFG</label>
-              <input id="cfg" type="number" min="0" max="20" step="0.1" value="1">
-            </div>
-          </div>
-        </details>
-
-        <button id="gen-btn" type="submit" class="btn btn-primary btn-xl">
-          <span class="btn-spark">✦</span> <span data-i18n="generate">Generate song</span>
-        </button>
-        <p id="form-error" class="error" role="alert" hidden></p>
-      </form>
-
-      <aside class="card queue-card">
-        <div class="card-head">
-          <h2 data-i18n="queue">Queue</h2>
-          <button id="interrupt-btn" type="button" class="btn btn-ghost btn-sm" data-i18n="stop">Stop current</button>
-        </div>
-        <ul id="queue-list" class="queue-list">
-          <li class="empty" data-i18n="queueEmpty">Nothing queued yet. Your songs will appear here.</li>
-        </ul>
-        <div class="card-head recent-head">
-          <h2 data-i18n="recent">Latest tracks</h2>
-        </div>
-        <ul id="recent-list" class="track-list compact"></ul>
-      </aside>
-    </section>
-
-    <!-- ============ LIBRARY ============ -->
-    <section id="panel-library" class="panel" hidden>
-      <div class="card">
-        <div class="card-head">
-          <h2 data-i18n="library">Google Drive library</h2>
-          <div class="lib-tools">
-            <input id="lib-search" type="search" data-i18n-ph="search" placeholder="Search…">
-            <button id="lib-refresh" type="button" class="btn btn-ghost btn-sm" data-i18n="refresh">Refresh</button>
-          </div>
-        </div>
-        <p class="hint" id="lib-path"></p>
-        <ul id="library-list" class="track-list"></ul>
       </div>
     </section>
+
+    <div class="rack-split">
+      <!-- ===================== RACK 2 : SYNTH & LYRIC CONSOLE ===================== -->
+      <section class="unit unit-console" id="unit-console">
+        <div class="unit-head">
+          <span class="screw"></span>
+          <h2><span class="unit-no">02</span> SYNTH &amp; LYRIC CONSOLE</h2>
+          <span class="unit-tag" data-i18n="consoleTag">MAPPED TO COMFYUI NODES</span>
+          <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="console-body">▾</button>
+          <span class="screw"></span>
+        </div>
+        <form class="unit-body" id="console-body" autocomplete="off">
+
+          <!-- ---- Module A : Patch & Style ---- -->
+          <div class="module">
+            <div class="module-head">
+              <h3>A · PATCH &amp; STYLE</h3>
+              <span class="node-map">→ #2 Caption · PrimitiveStringMultiline</span>
+            </div>
+
+            <div class="preset-bank" id="preset-bank"></div>
+
+            <label class="lbl" for="style" data-i18n="style">STYLE / GENRE / INSTRUMENTS / PRODUCTION</label>
+            <textarea id="style" rows="3" required data-i18n-ph="stylePh"
+              placeholder="e.g. Thai pop-rock, driving electric guitars, punchy drums, warm bass, anthemic chorus, glossy mix"></textarea>
+
+            <div class="ctrl-grid">
+              <div class="ctrl ctrl-wide">
+                <span class="lbl" data-i18n="vocalMode">VOCAL MODE</span>
+                <div class="segmented" role="radiogroup" id="vocal-mode">
+                  <button type="button" class="seg active" data-value="vocal" role="radio" aria-checked="true" data-i18n="modeVocal">VOCAL + LYRICS</button>
+                  <button type="button" class="seg" data-value="instrumental" role="radio" aria-checked="false" data-i18n="modeInst">INSTRUMENTAL / BGM</button>
+                </div>
+              </div>
+              <div class="ctrl">
+                <label class="lbl" for="bpm">BPM</label>
+                <input id="bpm" type="number" min="30" max="300" step="1" placeholder="AUTO">
+              </div>
+              <div class="ctrl">
+                <label class="lbl" for="keyscale">KEY</label>
+                <select id="keyscale"></select>
+              </div>
+              <div class="ctrl">
+                <label class="lbl" for="timesig" data-i18n="meter">METER</label>
+                <select id="timesig">
+                  <option value="">AUTO</option>
+                  <option value="4/4">4/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="6/8">6/8</option>
+                  <option value="2/4">2/4</option>
+                </select>
+              </div>
+              <div class="ctrl vocal-only">
+                <label class="lbl" for="voice" data-i18n="voice">VOICE TYPE</label>
+                <select id="voice">
+                  <option value="">AUTO</option>
+                  <option value="male">MALE</option>
+                  <option value="female">FEMALE</option>
+                  <option value="duet">DUET</option>
+                </select>
+              </div>
+              <div class="ctrl vocal-only">
+                <label class="lbl" for="language" data-i18n="language">LYRIC LANGUAGE</label>
+                <select id="language"></select>
+              </div>
+              <div class="ctrl ctrl-wide">
+                <label class="toggle">
+                  <input id="lock-plan" type="checkbox">
+                  <span class="toggle-led"></span>
+                  <span><b data-i18n="lockPlan">LOCK TO PLAN</b> <small data-i18n="lockPlanHint">pins BPM / key / meter / language exactly via the model's supplied-plan input (otherwise they are hints in the caption)</small></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="lcd lcd-caption">
+              <div class="lcd-caption-head"><span>CAPTION OUT → NODE #2</span><span id="caption-count">0 / 4096</span></div>
+              <div id="caption-out" class="caption-out">—</div>
+            </div>
+          </div>
+
+          <!-- ---- Module B : Lyric Sequencer ---- -->
+          <div class="module" id="lyric-module">
+            <div class="module-head">
+              <h3>B · LYRIC SEQUENCER</h3>
+              <span class="node-map">→ #3 Lyrics · PrimitiveStringMultiline</span>
+            </div>
+            <div class="tag-pills" id="tag-pills">
+              <button type="button" data-tag="[Intro]">[Intro]</button>
+              <button type="button" data-tag="[Verse]">[Verse]</button>
+              <button type="button" data-tag="[Pre-Chorus]">[Pre-Chorus]</button>
+              <button type="button" data-tag="[Chorus]">[Chorus]</button>
+              <button type="button" data-tag="[Bridge]">[Bridge]</button>
+              <button type="button" data-tag="[Instrumental Break]">[Instrumental Break]</button>
+              <button type="button" data-tag="[Outro]">[Outro]</button>
+            </div>
+            <div class="lyric-wrap">
+              <textarea id="lyrics" rows="11" spellcheck="false" data-i18n-ph="lyricsPh"
+                placeholder="[Verse]&#10;Write your lyrics here…&#10;&#10;[Chorus]&#10;…"></textarea>
+              <div class="lyric-lock" id="lyric-lock" hidden><span data-i18n="lyricsLocked">🔒 INSTRUMENTAL / BGM — LYRICS MUTED</span></div>
+            </div>
+
+            <details class="drawer" id="ai-drawer">
+              <summary><span class="drawer-led"></span> <span data-i18n="aiTitle">AI LYRIC ASSISTANT · GEMINI</span></summary>
+              <div class="drawer-body">
+                <div class="ctrl-grid">
+                  <div class="ctrl ctrl-wide">
+                    <label class="lbl" for="gm-key" data-i18n="gmKey">GEMINI API KEY (stored only in this browser)</label>
+                    <div class="inline">
+                      <input id="gm-key" type="password" placeholder="AIza…" autocomplete="off">
+                      <button type="button" class="hw-btn hw-sm" id="gm-forget" data-i18n="forget">FORGET</button>
+                    </div>
+                  </div>
+                  <div class="ctrl ctrl-wide">
+                    <label class="lbl" for="gm-model" data-i18n="gmModel">MODEL</label>
+                    <div class="inline">
+                      <input id="gm-model" list="gm-models" value="gemini-3.6-flash">
+                      <datalist id="gm-models"></datalist>
+                      <button type="button" class="hw-btn hw-sm" id="gm-list" data-i18n="listModels">LIST MODELS</button>
+                    </div>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="gm-task" data-i18n="gmTask">TASK</label>
+                    <select id="gm-task">
+                      <option value="draft" data-i18n="gmDraft">DRAFT NEW LYRICS</option>
+                      <option value="refine" data-i18n="gmRefine">REFINE CURRENT LYRICS</option>
+                      <option value="translate" data-i18n="gmTranslate">TRANSLATE TH ⇄ EN</option>
+                    </select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="gm-lang" data-i18n="gmLang">OUTPUT LANGUAGE</label>
+                    <select id="gm-lang">
+                      <option value="Thai">ไทย / THAI</option>
+                      <option value="English">ENGLISH</option>
+                      <option value="Japanese">日本語 / JAPANESE</option>
+                      <option value="Chinese">中文 / CHINESE</option>
+                      <option value="Korean">한국어 / KOREAN</option>
+                    </select>
+                  </div>
+                  <div class="ctrl ctrl-wide">
+                    <label class="lbl" for="gm-brief" data-i18n="gmBrief">BRIEF (story, mood, names, hook ideas)</label>
+                    <textarea id="gm-brief" rows="2" data-i18n-ph="gmBriefPh" placeholder="e.g. A birthday song for Maya, fun and warm, hook: 'turn the music up'"></textarea>
+                  </div>
+                </div>
+                <div class="inline">
+                  <button type="button" class="hw-btn" id="gm-run"><span class="led led-cyan"></span> <span data-i18n="gmRun">WRITE</span></button>
+                  <span class="gm-status" id="gm-status"></span>
+                </div>
+                <div class="gm-out-wrap" id="gm-out-wrap" hidden>
+                  <pre class="gm-out" id="gm-out"></pre>
+                  <div class="inline">
+                    <button type="button" class="hw-btn hw-sm" id="gm-replace" data-i18n="gmReplace">REPLACE LYRICS</button>
+                    <button type="button" class="hw-btn hw-sm" id="gm-append" data-i18n="gmAppend">APPEND</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- ---- Module C : Engine & Render ---- -->
+          <div class="module">
+            <div class="module-head">
+              <h3>C · ENGINE &amp; RENDER</h3>
+              <span class="node-map">→ #4 Duration · #5 Seed · #10 KSampler · #13 SaveAudioAdvanced</span>
+            </div>
+            <div class="ctrl-grid">
+              <div class="ctrl ctrl-wide">
+                <div class="lbl-row"><span class="lbl" data-i18n="duration">MAX DURATION</span><b class="readout" id="dur-val">01:00</b></div>
+                <div class="quick-btns" id="dur-quick">
+                  <button type="button" data-sec="30">30s</button>
+                  <button type="button" data-sec="60">60s</button>
+                  <button type="button" data-sec="120">120s</button>
+                  <button type="button" data-sec="180">180s</button>
+                  <button type="button" data-sec="300">300s</button>
+                  <button type="button" data-sec="600">600s</button>
+                </div>
+                <input id="duration" type="range" min="15" max="600" step="5" value="60">
+              </div>
+              <div class="ctrl ctrl-wide">
+                <span class="lbl" data-i18n="variations">VARIATIONS (seed, seed+1 …)</span>
+                <div class="segmented" id="variations">
+                  <button type="button" class="seg active" data-value="1">1</button>
+                  <button type="button" class="seg" data-value="2">2</button>
+                  <button type="button" class="seg" data-value="3">3</button>
+                  <button type="button" class="seg" data-value="4">4</button>
+                </div>
+              </div>
+              <div class="ctrl ctrl-wide">
+                <label class="lbl" for="title" data-i18n="title">TRACK TITLE (file name)</label>
+                <input id="title" type="text" maxlength="80" data-i18n-ph="titlePh" placeholder="Optional">
+              </div>
+            </div>
+
+            <details class="drawer" id="tech-drawer">
+              <summary><span class="drawer-led"></span> TECH / K-SAMPLER</summary>
+              <div class="drawer-body">
+                <div class="ctrl-grid">
+                  <div class="ctrl ctrl-wide">
+                    <label class="lbl" for="seed">SEED → #5 SeedNode (ABC · Encoder · KSampler)</label>
+                    <div class="inline">
+                      <input id="seed" type="number" min="0" step="1" value="42">
+                      <button type="button" class="hw-btn hw-sm" id="seed-dice" title="Randomize">🎲</button>
+                      <label class="toggle toggle-sm">
+                        <input id="seed-lock" type="checkbox">
+                        <span class="toggle-led"></span><b data-i18n="seedLock">LOCK</b>
+                      </label>
+                    </div>
+                    <small class="hint" data-i18n="seedHint">Unlocked = a new random seed for every render. Locked = repeatable.</small>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="steps">STEPS</label>
+                    <input id="steps" type="number" min="1" max="100" value="15">
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="cfg">CFG</label>
+                    <input id="cfg" type="number" min="0" max="20" step="0.1" value="1">
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="sampler">SAMPLER</label>
+                    <select id="sampler"><option value="ab3">ab3</option></select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="scheduler">SCHEDULER</label>
+                    <select id="scheduler"><option value="simple">simple</option></select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="format" data-i18n="format">FORMAT → #13</label>
+                    <select id="format">
+                      <option value="mp3|V0">.mp3 · V0</option>
+                      <option value="mp3|320k">.mp3 · 320k</option>
+                      <option value="flac|">.flac · lossless</option>
+                      <option value="wav|">.wav · 24-bit (from FLAC)</option>
+                      <option value="opus|192k">.opus · 192k</option>
+                    </select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="score-mode" data-i18n="structure">STRUCTURE → #6 / #7</label>
+                    <select id="score-mode">
+                      <option value="abc" data-i18n="scoreAbc">SCORE FIRST (best)</option>
+                      <option value="auto" data-i18n="scoreAuto">AUTO SCORE</option>
+                      <option value="fast" data-i18n="scoreFast">NO SCORE (fastest)</option>
+                    </select>
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="music-temp">MUSIC TEMP → #7</label>
+                    <input id="music-temp" type="number" min="0.05" max="2" step="0.05" value="1">
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="music-topp">MUSIC TOP-P → #7</label>
+                    <input id="music-topp" type="number" min="0.01" max="1" step="0.01" value="0.95">
+                  </div>
+                  <div class="ctrl">
+                    <label class="lbl" for="abc-temp">SCORE TEMP → #6</label>
+                    <input id="abc-temp" type="number" min="0.05" max="2" step="0.05" value="0.7">
+                  </div>
+                  <div class="ctrl">
+                    <span class="lbl">CHECKPOINT → #1</span>
+                    <div class="lcd-mini ckpt" id="ckpt-name">—</div>
+                  </div>
+                </div>
+                <button type="button" class="hw-btn hw-sm" id="tech-reset" data-i18n="techReset">RESET TO OFFICIAL DEFAULTS</button>
+              </div>
+            </details>
+
+            <button id="gen-btn" type="submit" class="rec-btn">
+              <span class="rec-dot"></span>
+              <span class="rec-text" data-i18n="generate">GENERATE TRACK</span>
+              <span class="rec-sub">REC / RENDER</span>
+            </button>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================== RACK 3 : PLAYLIST & TAPE LIBRARY ===================== -->
+      <section class="unit unit-playlist" id="unit-playlist">
+        <div class="unit-head">
+          <span class="screw"></span>
+          <h2><span class="unit-no">03</span> PLAYLIST · TAPE LIBRARY</h2>
+          <span class="unit-tag">GOOGLE DRIVE / RMB_Music_Output</span>
+          <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="playlist-body">▾</button>
+          <span class="screw"></span>
+        </div>
+        <div class="unit-body" id="playlist-body">
+          <div class="pl-window">
+            <div class="pl-titlebar"><span>RENDER QUEUE</span><button type="button" class="pl-mini" id="btn-interrupt" data-i18n="stopRender">STOP RENDER</button></div>
+            <ul id="queue-list" class="queue-list"></ul>
+          </div>
+
+          <div class="pl-window">
+            <div class="pl-titlebar">
+              <span>PLAYLIST EDITOR</span>
+              <span class="pl-tools">
+                <input id="pl-search" type="search" placeholder="SEARCH" aria-label="Search">
+                <button type="button" class="pl-mini" id="pl-refresh">REFRESH</button>
+              </span>
+            </div>
+            <ol id="playlist" class="playlist"></ol>
+            <div class="pl-footer">
+              <span id="pl-count">0 TRACKS</span>
+              <span id="pl-total">0:00</span>
+            </div>
+            <div class="pl-path" id="pl-path"></div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- ============ PLAYER ============ -->
-  <footer id="player" class="player" hidden>
-    <canvas id="viz" class="viz" aria-hidden="true"></canvas>
-    <div class="player-inner">
-      <button id="play-btn" class="btn btn-play" type="button" aria-label="Play/Pause">▶</button>
-      <div class="player-meta">
-        <div id="player-title" class="player-title">—</div>
-        <div class="seek-row">
-          <span id="cur-time">0:00</span>
-          <input id="seek" type="range" min="0" max="1000" value="0">
-          <span id="dur-time">0:00</span>
-        </div>
-      </div>
-      <a id="player-dl" class="btn btn-ghost btn-icon" href="#" download title="Download">⤓</a>
-    </div>
-    <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
-  </footer>
-
   <div id="toast" class="toast" role="status" hidden></div>
+  <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
   <script src="app.js"></script>
 </body>
 </html>

@@ -30,6 +30,7 @@ import os
 import random
 import re
 import shutil
+import subprocess
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -90,13 +91,27 @@ class GenerateRequest(BaseModel):
     seed: int = Field(-1, description="-1 = random")
     steps: int = Field(15, ge=1, le=100)
     cfg: float = Field(1.0, ge=0.0, le=20.0)
+    sampler_name: str = Field("ab3", description="KSampler sampler (official template: ab3)")
+    scheduler: str = Field("simple", description="KSampler scheduler (official template: simple)")
     score_mode: Literal["abc", "auto", "fast"] = Field(
         "abc",
         description="abc = separate score node (best structure), auto = encoder writes its own score, "
                     "fast = no score (quickest).",
     )
-    format: Literal["mp3", "flac", "opus"] = "mp3"
+    # Language-model sampling of TextEncodeAceMusicFlash (music tokens) and the ABC score.
+    music_temperature: float = Field(1.0, ge=0.05, le=2.0)
+    music_top_p: float = Field(0.95, ge=0.01, le=1.0)
+    abc_temperature: float = Field(0.7, ge=0.05, le=2.0)
+    # Optional "supplied plan" (YAML) that pins tempo / key / metre / language exactly.
+    lock_plan: bool = False
+    bpm: Optional[int] = Field(None, ge=30, le=300)
+    keyscale: Optional[str] = Field(None, max_length=40)
+    timesignature: Optional[str] = Field(None, max_length=10)
+    language: Optional[str] = Field(None, max_length=12)
+    variations: int = Field(1, ge=1, le=4, description="Separate renders with seed, seed+1, ...")
+    format: Literal["mp3", "flac", "opus", "wav"] = "mp3"
     quality: str = "V0"
+    ui: dict[str, Any] = Field(default_factory=dict, description="UI patch state, stored for 'Load patch'.")
     client_id: Optional[str] = None
 
     @field_validator("caption")
@@ -111,6 +126,25 @@ class GenerateRequest(BaseModel):
     @classmethod
     def quality_known(cls, v: str) -> str:
         return v.strip() or "V0"
+
+
+PLAN_TEXT_RE = re.compile(r"^[\w #/+.\-]*$", re.UNICODE)
+
+
+def plan_yaml(req: "GenerateRequest") -> str:
+    """Build the YAML plan read by ACE Music Flash (keys used by ComfyUI: bpm, keyscale,
+    timesignature, language, caption; duration is added by the node itself)."""
+    lines = []
+    if req.bpm:
+        lines.append(f"bpm: {int(req.bpm)}")
+    lines.append("caption: " + json.dumps(req.caption, ensure_ascii=False))
+    for key in ("keyscale", "language", "timesignature"):
+        value = (getattr(req, key) or "").strip()
+        if value:
+            if not PLAN_TEXT_RE.match(value):
+                raise HTTPException(422, f"Invalid {key}: {value!r}")
+            lines.append(f"{key}: {value}")
+    return "\n".join(lines)
 
 
 MP3_QUALITIES = {"V0", "128k", "320k"}
@@ -158,10 +192,25 @@ def build_prompt(req: GenerateRequest, job_id: str) -> tuple[dict[str, Any], int
     sampler = wf[find_node(wf, "sampler")]["inputs"]
     sampler["steps"] = req.steps
     sampler["cfg"] = req.cfg
+    sampler["sampler_name"] = req.sampler_name
+    sampler["scheduler"] = req.scheduler
 
+    plan = plan_yaml(req) if req.lock_plan else ""
     abc_id = find_node(wf, "abc")
     enc = wf[find_node(wf, "encode")]["inputs"]
+    enc["music_temperature"] = req.music_temperature
+    enc["music_top_p"] = req.music_top_p
+    enc["abc_temperature"] = req.abc_temperature
     if req.score_mode == "abc":
+        abc = wf[abc_id]["inputs"]
+        abc["abc_temperature"] = req.abc_temperature
+        for k in [k for k in abc if k.startswith("plan_mode.")]:
+            abc.pop(k)
+        if plan:
+            abc["plan_mode"] = "use supplied plan"
+            abc["plan_mode.plan"] = plan
+        else:
+            abc["plan_mode"] = "generate"
         enc["use_abc"] = False
         enc["plan_mode"] = "use supplied plan"
         enc["plan_mode.plan"] = [abc_id, 1]
@@ -170,13 +219,18 @@ def build_prompt(req: GenerateRequest, job_id: str) -> tuple[dict[str, Any], int
         # Remove the separate score node; the encoder plans by itself.
         wf.pop(abc_id, None)
         enc["use_abc"] = req.score_mode == "auto"
-        enc["plan_mode"] = "generate"
-        enc.pop("plan_mode.plan", None)
         enc["abc"] = ""
+        if plan:
+            enc["plan_mode"] = "use supplied plan"
+            enc["plan_mode.plan"] = plan
+        else:
+            enc["plan_mode"] = "generate"
+            enc.pop("plan_mode.plan", None)
 
     save = wf[find_node(wf, "save")]["inputs"]
     save["filename_prefix"] = f"audio/rmb_{job_id}"
-    save["format"] = req.format
+    # SaveAudioAdvanced has no WAV option: render FLAC (lossless) and convert after download.
+    save["format"] = "flac" if req.format == "wav" else req.format
     save.pop("format.quality", None)
     if req.format == "mp3":
         save["format.quality"] = req.quality if req.quality in MP3_QUALITIES else "V0"
@@ -200,6 +254,27 @@ def extract_files(history_entry: dict[str, Any]) -> list[dict[str, str]]:
     return files
 
 
+def probe_duration(path: Path) -> Optional[float]:
+    """Audio length in seconds via ffprobe (present on Colab); None if unavailable."""
+    if not shutil.which("ffprobe"):
+        return None
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                              "-of", "default=nw=1:nk=1", str(path)],
+                             capture_output=True, text=True, timeout=30)
+        return round(float(out.stdout.strip()), 2)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return None
+
+
+def flac_to_wav(src: Path, dst: Path) -> bool:
+    if not shutil.which("ffmpeg"):
+        return False
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-c:a", "pcm_s24le", str(dst)],
+                       capture_output=True, text=True, timeout=600)
+    return r.returncode == 0 and dst.exists() and dst.stat().st_size > 44
+
+
 def safe_track_path(name: str) -> Path:
     if "/" in name or "\\" in name or name.startswith("."):
         raise HTTPException(400, "Invalid track name")
@@ -217,6 +292,14 @@ def read_track(audio_path: Path) -> dict[str, Any]:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             meta = {}
+    if "duration_sec" not in meta:
+        dur = probe_duration(audio_path)
+        if dur is not None:
+            meta["duration_sec"] = dur
+            try:  # cache it in the sidecar so the next listing is instant
+                meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+            except OSError:
+                pass
     stat = audio_path.stat()
     return {
         "name": audio_path.name,
@@ -225,6 +308,7 @@ def read_track(audio_path: Path) -> dict[str, Any]:
         "size": stat.st_size,
         "created": meta.get("created") or datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
         "mtime": stat.st_mtime,
+        "duration_sec": meta.get("duration_sec"),
         "settings": meta.get("settings", {}),
     }
 
@@ -280,11 +364,19 @@ async def save_to_library(job: dict[str, Any], files: list[dict[str, str]]) -> l
                 async for chunk in resp.content.iter_chunked(1 << 20):
                     out.write(chunk)
         os.replace(tmp, target)
+        if job["settings"].get("format") == "wav" and ext == ".flac":
+            wav = target.with_suffix(".wav")
+            if await asyncio.to_thread(flac_to_wav, target, wav):
+                target.unlink()
+                target, name = wav, wav.name
+            else:
+                log.warning("ffmpeg not available: keeping FLAC instead of WAV for %s", name)
         meta = {
             "title": job["title"] or job["settings"]["caption"][:60],
             "created": datetime.now().isoformat(timespec="seconds"),
             "prompt_id": job["prompt_id"],
             "comfy_file": f,
+            "duration_sec": await asyncio.to_thread(probe_duration, target),
             "settings": {**job["settings"], "seed": job["seed"]},
         }
         target.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -377,9 +469,7 @@ async def health() -> dict[str, Any]:
         return info
     try:
         obj = await comfy_get("/object_info/CheckpointLoaderSimple")
-        names = obj["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0]
-        if isinstance(names, str):  # newer COMBO spec: ["COMBO", {"options": [...]}]
-            names = obj["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][1].get("options", [])
+        names = _combo_options(obj["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"])
         info["checkpoint_found"] = CHECKPOINT in names
     except Exception as exc:
         info["checkpoint_error"] = str(exc)
@@ -393,6 +483,20 @@ async def health() -> dict[str, Any]:
 
 @app.post("/api/generate")
 async def generate(req: GenerateRequest) -> dict[str, Any]:
+    """Queue one render per variation. Variation i uses seed + i, so each one is a different song."""
+    base_seed = req.seed if req.seed >= 0 else random.randint(0, 2**53 - 1)
+    created = []
+    for i in range(req.variations):
+        one = req.model_copy(update={"seed": base_seed + i, "variations": 1})
+        if req.variations > 1:
+            suffix = f" (v{i + 1})"
+            base = req.title.strip() or req.caption.split(",")[0].strip()[:40]
+            one = one.model_copy(update={"title": base + suffix})
+        created.append(await queue_one(one))
+    return {"jobs": created, "seed": base_seed}
+
+
+async def queue_one(req: GenerateRequest) -> dict[str, Any]:
     assert http is not None
     job_id = uuid.uuid4().hex[:8]
     prompt, seed = build_prompt(req, job_id)
@@ -406,7 +510,7 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
         raise HTTPException(503, f"ComfyUI is not reachable: {exc}") from exc
 
     prompt_id = body["prompt_id"]
-    settings = req.model_dump(exclude={"client_id"})
+    settings = req.model_dump(exclude={"client_id", "variations"})
     settings["lyrics"] = "" if req.instrumental else req.lyrics.strip()
     job = {
         "prompt_id": prompt_id, "job_id": job_id, "client_id": client_id, "status": "queued",
@@ -417,6 +521,39 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
     jobs.add(job)
     asyncio.create_task(watch_job(prompt_id))
     return job
+
+
+@app.get("/api/stats")
+async def stats() -> dict[str, Any]:
+    """Lightweight GPU / VRAM telemetry for the deck LEDs."""
+    try:
+        s = await comfy_get("/system_stats")
+        return {"comfy": True, "devices": s.get("devices", []), "system": s.get("system", {})}
+    except Exception as exc:
+        return {"comfy": False, "error": str(exc)}
+
+
+def _combo_options(spec: Any) -> list[str]:
+    if isinstance(spec, list) and spec:
+        if isinstance(spec[0], list):
+            return spec[0]
+        if len(spec) > 1 and isinstance(spec[1], dict):
+            return list(spec[1].get("options", []))
+    return []
+
+
+@app.get("/api/options")
+async def options() -> dict[str, Any]:
+    """Real KSampler sampler / scheduler names from the running ComfyUI."""
+    out: dict[str, Any] = {"samplers": ["ab3"], "schedulers": ["simple"], "checkpoint": CHECKPOINT}
+    try:
+        obj = await comfy_get("/object_info/KSampler")
+        req = obj["KSampler"]["input"]["required"]
+        out["samplers"] = _combo_options(req["sampler_name"]) or out["samplers"]
+        out["schedulers"] = _combo_options(req["scheduler"]) or out["schedulers"]
+    except Exception as exc:
+        out["error"] = str(exc)
+    return out
 
 
 @app.get("/api/jobs")
