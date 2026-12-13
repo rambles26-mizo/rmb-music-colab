@@ -18,12 +18,15 @@ Configuration is done with environment variables (all optional):
     RMB_WORKFLOW         <repo>/workflows/ace_music_flash_api.json
     RMB_CHECKPOINT       ace_music_v1_flash_int8_convrot.safetensors
     RMB_HOST / RMB_PORT  0.0.0.0 / 8000
+    RMB_IDLE_FREE        seconds of idle queue before ComfyUI is asked to free GPU / RAM (0 = off, default 900)
 """
 
 from __future__ import annotations
 
+import array
 import asyncio
 import copy
+import gc
 import json
 import logging
 import os
@@ -66,6 +69,9 @@ CHECKPOINT = os.environ.get("RMB_CHECKPOINT", "ace_music_v1_flash_int8_convrot.s
 WEB_DIR = BASE_DIR / "web_ui"
 POLL_SECONDS = float(os.environ.get("RMB_POLL_SECONDS", "2"))
 JOB_TIMEOUT_SECONDS = float(os.environ.get("RMB_JOB_TIMEOUT", str(60 * 60)))
+IDLE_FREE_SECONDS = float(os.environ.get("RMB_IDLE_FREE", "900"))
+PROGRESS_RELAY_INTERVAL = 0.2   # at most ~5 progress messages per node per second reach the browser
+LOG_LINE_MAX = 1200             # characters; longer log lines are cut
 
 AUDIO_EXTS = {".mp3", ".flac", ".opus", ".wav", ".ogg", ".m4a"}
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
@@ -151,30 +157,66 @@ def classify(line: str) -> str:
     return "info"
 
 
+def clean_log_line(line: str) -> str:
+    """Keep only the last frame of a carriage-return progress bar and cap the length."""
+    if "\r" in line:
+        frames = [f for f in line.split("\r") if f.strip()]
+        line = frames[-1] if frames else ""
+    line = line.rstrip()
+    return line if len(line) <= LOG_LINE_MAX else line[:LOG_LINE_MAX] + " …"
+
+
 async def comfy_log_pump() -> None:
-    """Mirror ComfyUI's in-memory log (/internal/logs/raw) into the hub."""
-    last_key: Optional[tuple] = None
+    """Mirror ComfyUI's in-memory log (/internal/logs/raw) into the hub.
+
+    ComfyUI keeps a 300-entry deque and *replaces* the last entry for every progress-bar
+    frame (a write starting with "\r"). Entries are therefore tracked by their unique
+    timestamp, a live progress frame (the last entry, not ending in a newline) is never
+    treated as a finished line, and at most one frame every few seconds is shown.
+    An earlier version lost its place whenever a frame was replaced and re-sent the whole
+    300-line log every second, which flooded the browser during long progress bars.
+    """
+    seen: set = set()
+    first = True
     partial = ""
+    last_frame_pub = 0.0
     while True:
         try:
             assert http is not None
             async with http.get(f"{COMFY_URL}/internal/logs/raw") as resp:
                 data = await resp.json(content_type=None) if resp.status < 400 else None
-            entries = (data or {}).get("entries", [])
-            keys = [(e.get("t"), e.get("m")) for e in entries]
-            start = 0
-            if last_key is not None:
-                start = (len(keys) - keys[::-1].index(last_key)) if last_key in keys else 0
-            fresh = entries[start:] if last_key is not None else entries[-80:]
-            if keys:
-                last_key = keys[-1]
-            text = partial + "".join(e.get("m", "") for e in fresh)
-            lines = text.split("\n")
-            partial = lines.pop() if not text.endswith("\n") else ""
-            for line in lines:
-                line = line.rstrip("\r")
-                if line.strip():
-                    hub.publish("comfy", classify(line), line)
+            entries = (data or {}).get("entries", []) or []
+            keep: set = set()
+            text = ""
+            live_frame = None
+            for i, e in enumerate(entries):
+                t, m = e.get("t"), e.get("m", "") or ""
+                is_last = i == len(entries) - 1
+                if is_last and m.startswith("\r") and not m.endswith("\n"):
+                    live_frame = m          # still updating: don't consume it yet
+                    continue
+                key = (t, m)
+                keep.add(key)
+                if key in seen or (first and i < len(entries) - 80):
+                    continue
+                text += m
+            seen = keep
+            first = False
+            if text:
+                text = partial + text
+                lines = text.split("\n")
+                partial = lines.pop()
+                if len(partial) > 20000:          # runaway line without a newline
+                    partial = partial[-2000:]
+                for line in lines:
+                    line = clean_log_line(line)
+                    if line.strip():
+                        hub.publish("comfy", classify(line), line)
+            if live_frame is not None and time.time() - last_frame_pub > 5:
+                frame = clean_log_line(live_frame)
+                if frame.strip():
+                    hub.publish("comfy", "info", f"⏳ {frame.strip()}")
+                    last_frame_pub = time.time()
         except Exception:
             pass
         await asyncio.sleep(1.0)
@@ -212,6 +254,10 @@ class GenerateRequest(BaseModel):
     variations: int = Field(1, ge=1, le=4, description="Separate renders with seed, seed+1, ...")
     format: Literal["mp3", "flac", "opus", "wav"] = "mp3"
     quality: str = "V0"
+    # Mastering (ffmpeg, after ComfyUI): fade the last seconds, optional EBU R128 loudness normalisation.
+    fade_out: bool = True
+    fade_seconds: float = Field(2.5, ge=0.5, le=10.0)
+    loudnorm: bool = False
     ui: dict[str, Any] = Field(default_factory=dict, description="UI patch state, stored for 'Reuse prompt & seed'.")
     batch: str = Field("", max_length=32, description="Set by the server: groups the variations of one Generate press.")
     variation: int = Field(0, ge=0, le=4, description="Set by the server: 1-based variation number inside the batch.")
@@ -370,12 +416,83 @@ def probe_duration(path: Path) -> Optional[float]:
         return None
 
 
-def flac_to_wav(src: Path, dst: Path) -> bool:
+def codec_args(ext: str, quality: str) -> list[str]:
+    """ffmpeg encoder arguments that match the format chosen in the UI."""
+    if ext == ".mp3":
+        return ["-c:a", "libmp3lame", "-q:a", "0"] if quality.upper() == "V0" else ["-c:a", "libmp3lame", "-b:a", quality or "320k"]
+    if ext == ".opus":
+        return ["-c:a", "libopus", "-b:a", quality if quality.endswith("k") else "128k"]
+    if ext == ".wav":
+        return ["-c:a", "pcm_s24le"]
+    return ["-c:a", "flac"]
+
+
+def master_audio(src: Path, dst: Path, settings: dict[str, Any], title: str) -> tuple[bool, str]:
+    """One ffmpeg pass on disk (nothing is held in Python memory): optional loudness
+    normalisation, a smooth fade-out at the real end of the song, and the final codec.
+    Returns (ok, description)."""
     if not shutil.which("ffmpeg"):
-        return False
-    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-c:a", "pcm_s24le", str(dst)],
-                       capture_output=True, text=True, timeout=600)
-    return r.returncode == 0 and dst.exists() and dst.stat().st_size > 44
+        return False, "ffmpeg missing"
+    filters, notes = [], []
+    if settings.get("loudnorm"):
+        filters.append("loudnorm=I=-14:TP=-1.0:LRA=11")
+        notes.append("loudnorm −14 LUFS")
+    if settings.get("fade_out", True):
+        dur = probe_duration(src)
+        fade = float(settings.get("fade_seconds") or 2.5)
+        if dur and dur > fade * 2:
+            filters.append(f"afade=t=out:st={dur - fade:.3f}:d={fade:.2f}:curve=qsin")
+            notes.append(f"fade-out {fade:g}s")
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-map_metadata", "-1", "-metadata", f"title={title[:120]}"]
+    if filters:
+        cmd += ["-af", ",".join(filters)]
+    cmd += ["-ar", "48000"] + codec_args(dst.suffix.lower(), str(settings.get("quality") or "")) + [str(dst)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    ok = r.returncode == 0 and dst.exists() and dst.stat().st_size > 44
+    if not ok:
+        log.warning("ffmpeg mastering failed: %s", (r.stderr or "").strip()[-400:])
+    return ok, ", ".join(notes) or "re-encoded"
+
+
+def compute_peaks(path: Path, n: int = 600) -> Optional[list[float]]:
+    """Waveform overview for the seek bar, computed by streaming ffmpeg output
+    (mono, 4 kHz, 16-bit) so the browser never has to download and decode the whole file."""
+    if not shutil.which("ffmpeg"):
+        return None
+    dur = probe_duration(path) or 0
+    if dur <= 0:
+        return None
+    rate = 4000
+    per = max(1, int(dur * rate / n))
+    peaks = [0.0] * n
+    proc = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    idx, pos = 0, 0
+    try:
+        assert proc.stdout is not None
+        while True:
+            chunk = proc.stdout.read(1 << 16)
+            if not chunk:
+                break
+            if len(chunk) % 2:
+                chunk = chunk[:-1]
+            samples = array.array("h")
+            samples.frombytes(chunk)
+            for i in range(0, len(samples), per):
+                block = samples[i:i + per]
+                b = (pos + i) // per
+                if b >= n:
+                    break
+                v = max(max(block), -min(block)) / 32768.0
+                if v > peaks[b]:
+                    peaks[b] = v
+            pos += len(samples)
+            idx += 1
+    finally:
+        proc.stdout.close() if proc.stdout else None
+        proc.wait(timeout=30)
+    top = max(peaks) or 1.0
+    return [round(p / top, 3) for p in peaks]
 
 
 def safe_track_path(name: str) -> Path:
@@ -413,6 +530,7 @@ def read_track(audio_path: Path) -> dict[str, Any]:
         "mtime": stat.st_mtime,
         "duration_sec": meta.get("duration_sec"),
         "settings": meta.get("settings", {}),
+        "has_peaks": bool(meta.get("peaks")),
     }
 
 
@@ -468,15 +586,23 @@ async def save_to_library(job: dict[str, Any], files: list[dict[str, str]]) -> l
                     out.write(chunk)
         os.replace(tmp, target)
         log.info("downloaded %s → %s", f["filename"], target)
-        if job["settings"].get("format") == "wav" and ext == ".flac":
-            wav = target.with_suffix(".wav")
-            log.info("converting FLAC → WAV (24-bit): %s", wav.name)
-            if await asyncio.to_thread(flac_to_wav, target, wav):
+        settings = job["settings"]
+        want_wav = settings.get("format") == "wav" and ext == ".flac"
+        if want_wav or settings.get("fade_out", True) or settings.get("loudnorm"):
+            job["stage"] = "mastering"
+            final = target.with_suffix(".wav") if want_wav else target
+            work = final.with_name(final.stem + ".master" + final.suffix)
+            ok, what = await asyncio.to_thread(master_audio, target, work, settings,
+                                               job["title"] or settings["caption"][:60])
+            if ok:
                 target.unlink()
-                target, name = wav, wav.name
-                log.info("WAV ready: %s", wav.name)
+                os.replace(work, final)
+                target, name = final, final.name
+                log.info("mastered %s (%s%s)", name, what, ", FLAC → 24-bit WAV" if want_wav else "")
             else:
-                log.warning("ffmpeg not available: keeping FLAC instead of WAV for %s", name)
+                work.unlink(missing_ok=True)
+                log.warning("mastering skipped for %s: keeping the file as rendered", name)
+        job["stage"] = "saving"
         meta = {
             "title": job["title"] or job["settings"]["caption"][:60],
             "created": datetime.now().isoformat(timespec="seconds"),
@@ -485,8 +611,13 @@ async def save_to_library(job: dict[str, Any], files: list[dict[str, str]]) -> l
             "duration_sec": await asyncio.to_thread(probe_duration, target),
             "settings": {**job["settings"], "seed": job["seed"]},
         }
+        try:
+            meta["peaks"] = await asyncio.to_thread(compute_peaks, target)
+        except Exception as exc:  # never fail a render because of the overview
+            log.warning("waveform overview failed for %s: %s", name, exc)
         target.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         saved.append(name)
+    gc.collect()
     return saved
 
 
@@ -511,6 +642,7 @@ async def watch_job(prompt_id: str) -> None:
                 q = await comfy_get("/queue")
                 if any(item[1] == prompt_id for item in q.get("queue_running", [])):
                     if job["status"] != "running":
+                        job["started_at"] = time.time()
                         log.info("job %s started rendering (%s)", prompt_id[:8], job["title"] or job["settings"]["caption"][:40])
                     job["status"] = "running"
                 elif job["status"] == "running" and not any(
@@ -537,14 +669,57 @@ async def watch_job(prompt_id: str) -> None:
             return
         try:
             job["status"] = "saving"
+            job.setdefault("started_at", job["queued_at"])
+            job["rendered_at"] = time.time()
             job["tracks"] = await save_to_library(job, files)
             job.update(status="done", finished_at=time.time())
-            log.info("job %s saved: %s", prompt_id, job["tracks"])
+            log.info("job %s saved: %s (%.0fs)", prompt_id, job["tracks"], job["finished_at"] - job["started_at"])
         except Exception as exc:
             job.update(status="error", error=f"Saving to library failed: {exc}", finished_at=time.time())
             log.exception("saving %s failed", prompt_id)
         return
     job.update(status="error", error="Timed out waiting for ComfyUI.", finished_at=time.time())
+
+
+async def comfy_free(unload_models: bool) -> bool:
+    """Ask ComfyUI to drop cached node outputs (and optionally unload the model) at its next idle
+    moment, then collect garbage in this process too. ComfyUI's /free only sets a flag that its
+    prompt worker handles between jobs, so it never interrupts a render."""
+    assert http is not None
+    try:
+        async with http.post(f"{COMFY_URL}/free", json={"unload_models": unload_models, "free_memory": True}) as resp:
+            ok = resp.status < 400
+    except aiohttp.ClientError:
+        ok = False
+    gc.collect()
+    log.info("asked ComfyUI to free memory (%s)%s", "unload model + cache" if unload_models else "cache",
+             "" if ok else " — ComfyUI did not accept it")
+    return ok
+
+
+def queue_busy() -> bool:
+    return any(j["status"] in ("queued", "running", "saving") for j in jobs.jobs.values())
+
+
+async def idle_free_loop() -> None:
+    """When nothing has rendered for IDLE_FREE_SECONDS, free GPU / system RAM once.
+    Within a batch of variations the model stays loaded on purpose: reloading the 6.9 GB
+    checkpoint for every variation is what causes RAM spikes on a 12.7 GB Colab VM."""
+    if IDLE_FREE_SECONDS <= 0:
+        return
+    freed_for: Optional[float] = None
+    while True:
+        await asyncio.sleep(30)
+        try:
+            if queue_busy():
+                freed_for = None
+                continue
+            last = max((j.get("finished_at") or 0 for j in jobs.jobs.values()), default=0)
+            if last and freed_for != last and time.time() - last > IDLE_FREE_SECONDS:
+                await comfy_free(unload_models=True)
+                freed_for = last
+        except Exception as exc:
+            log.warning("idle free failed: %s", exc)
 
 
 # --------------------------------------------------------------------------- #
@@ -561,8 +736,10 @@ async def lifespan(_: FastAPI):
     hub.loop = asyncio.get_running_loop()
     log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, VIDEO_DIR)
     pump = asyncio.create_task(comfy_log_pump())
+    idler = asyncio.create_task(idle_free_loop())
     yield
     pump.cancel()
+    idler.cancel()
     await http.close()
 
 
@@ -741,7 +918,22 @@ async def options() -> dict[str, Any]:
 
 @app.get("/api/jobs")
 async def list_jobs() -> list[dict[str, Any]]:
-    return jobs.list()
+    now = time.time()
+    out = []
+    for j in jobs.list():
+        j = dict(j)
+        if j.get("started_at"):
+            j["elapsed"] = round((j.get("finished_at") or now) - j["started_at"], 1)
+        out.append(j)
+    return out
+
+
+@app.post("/api/free")
+async def free_memory(payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Free ComfyUI's cache (and unload the model unless {"unload": false}) once the queue is idle."""
+    unload = bool((payload or {}).get("unload", True))
+    ok = await comfy_free(unload_models=unload)
+    return {"ok": ok, "queued_while_busy": queue_busy()}
 
 
 @app.get("/api/jobs/{prompt_id}")
@@ -801,6 +993,33 @@ async def library_audio(name: str, download: bool = Query(False)) -> FileRespons
     return FileResponse(path, media_type=MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream"),
                         filename=path.name if download else None,
                         headers={"Accept-Ranges": "bytes", "Cache-Control": "no-cache"})
+
+
+@app.get("/api/library/{name}/peaks")
+async def library_peaks(name: str) -> dict[str, Any]:
+    """Waveform overview (600 values 0..1), cached in the track's .json sidecar."""
+    path = safe_track_path(name)
+    if not path.exists():
+        raise HTTPException(404, "Track not found")
+    meta_path = path.with_suffix(".json")
+    meta: dict[str, Any] = {}
+    if meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            meta = {}
+    peaks = meta.get("peaks")
+    if not peaks:
+        peaks = await asyncio.to_thread(compute_peaks, path)
+        if peaks and meta_path.exists():
+            meta["peaks"] = peaks
+            try:
+                meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+            except OSError:
+                pass
+    if not peaks:
+        raise HTTPException(503, "Waveform overview unavailable (ffmpeg missing?)")
+    return {"peaks": peaks}
 
 
 @app.patch("/api/library/{name}")
@@ -943,10 +1162,29 @@ async def ws_proxy(ws: WebSocket, clientId: str = Query(default="")) -> None:
         async with websockets.connect(f"{COMFY_WS_URL}?clientId={client_id}", max_size=None,
                                       ping_interval=20, ping_timeout=60) as upstream:
 
+            last_sent: dict[tuple, float] = {}
+
             async def to_browser() -> None:
+                # ComfyUI reports language-model progress once per token (the score node allows
+                # up to 8192), plus a full "progress_state" snapshot each time. The studio needs
+                # neither at that rate, so progress is thinned to ~5 per second per node.
                 async for msg in upstream:
                     if isinstance(msg, bytes):
-                        continue  # binary latent previews are not used by the studio
+                        continue  # binary previews / streamed text are not used by the studio
+                    if msg.startswith('{"type": "progress'):
+                        try:
+                            obj = json.loads(msg)
+                        except ValueError:
+                            obj = {}
+                        kind, d = obj.get("type"), obj.get("data") or {}
+                        if kind != "progress":
+                            continue  # progress_state / progress_text: not used
+                        key = (d.get("prompt_id"), d.get("node"))
+                        now = time.monotonic()
+                        final = d.get("value") == d.get("max") or (d.get("value") or 0) <= 1
+                        if not final and now - last_sent.get(key, 0.0) < PROGRESS_RELAY_INTERVAL:
+                            continue
+                        last_sent[key] = now
                     await ws.send_text(msg)
 
             async def to_comfy() -> None:

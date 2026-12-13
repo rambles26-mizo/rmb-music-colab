@@ -61,11 +61,17 @@
       sureDel: "Delete?", sentVideo: "Sent to Video Studio", converted: "converted to WAV", reused: "Prompt & seed loaded into the Song Builder",
       deleted: "Moved to .trash on Drive", cancel: "Cancel", interrupted: "Render stopped", nothingRunning: "Nothing is rendering",
       st_queued: "QUEUED", st_running: "RENDERING", st_saving: "SAVING", st_done: "DONE", st_error: "ERROR", st_cancelled: "CANCELLED",
-      stage_load: "Loading checkpoint", stage_abc: "Writing the score", stage_encode: "Composing music tokens", stage_latent: "Preparing latent",
-      stage_sample: "Sampling audio", stage_decode: "Decoding audio", stage_save: "Saving file", stage_queue: "Waiting in queue",
       free: "free", running: "running", pending: "pending", load: "load", copied: "Log copied", logConnected: "live log connected",
       variantsLbl: "Variations", nothingLoaded: "Pick a track to play", audioErr: "The audio could not be loaded",
       inst: "BGM", vocal: "VOCAL", files: "files",
+      presetNamePh: "Preset name", save: "Save", addPreset: "+ Save preset", presetSaved: "Preset saved", presetDeleted: "Preset deleted",
+      presetNeedName: "Give the preset a name", mastering: "Mastering (ffmpeg, after render)", fadeOut: "Smart fade-out 2.5 s",
+      loudnorm: "Loudness normalize (−14 LUFS)", elapsed: "Elapsed", freeMem: "Free GPU & RAM now",
+      freeHint: "Unloads the model when the queue is idle. Also happens by itself after 15 idle minutes.",
+      freed: "ComfyUI will free GPU & RAM as soon as the queue is idle",
+      s1: "Loading model into GPU", s2: "Writing score & plan", s3: "Composing music tokens", s4: "Generating audio",
+      s5: "Decoding waveform", s6: "Mastering & saving to Drive", sQueue: "Waiting in queue", sStep: "step", sTokens: "tokens",
+      varOf: "Variation", of: "of", skipped: "skipped",
     },
     th: {
       statusTip: "เปิดมอนิเตอร์และ Log สด", themePunk: "นีออนพังก์", themeLight: "สว่าง", monitor: "มอนิเตอร์ & Log",
@@ -108,11 +114,17 @@
       sureDel: "ลบจริง?", sentVideo: "ส่งไป Video Studio แล้ว", converted: "แปลงเป็น WAV", reused: "โหลด prompt & seed กลับเข้าช่องสร้างเพลงแล้ว",
       deleted: "ย้ายไป .trash บน Drive แล้ว", cancel: "ยกเลิก", interrupted: "หยุดเรนเดอร์แล้ว", nothingRunning: "ไม่มีงานที่กำลังเรนเดอร์",
       st_queued: "รอคิว", st_running: "กำลังเรนเดอร์", st_saving: "กำลังบันทึก", st_done: "เสร็จ", st_error: "ผิดพลาด", st_cancelled: "ยกเลิก",
-      stage_load: "กำลังโหลดโมเดล", stage_abc: "กำลังเขียนโน้ต", stage_encode: "กำลังแต่งทำนอง", stage_latent: "เตรียม latent",
-      stage_sample: "กำลังสร้างเสียง", stage_decode: "ถอดรหัสเสียง", stage_save: "กำลังบันทึกไฟล์", stage_queue: "รอคิว",
       free: "ว่าง", running: "กำลังทำ", pending: "รอ", load: "โหลด", copied: "คัดลอก Log แล้ว", logConnected: "เชื่อม Log สดแล้ว",
       variantsLbl: "เวอร์ชัน", nothingLoaded: "เลือกเพลงเพื่อเล่น", audioErr: "โหลดไฟล์เสียงไม่ได้",
       inst: "BGM", vocal: "ร้อง", files: "ไฟล์",
+      presetNamePh: "ชื่อพรีเซ็ต", save: "บันทึก", addPreset: "+ บันทึกพรีเซ็ต", presetSaved: "บันทึกพรีเซ็ตแล้ว", presetDeleted: "ลบพรีเซ็ตแล้ว",
+      presetNeedName: "ตั้งชื่อพรีเซ็ตก่อน", mastering: "มาสเตอร์ริ่ง (ffmpeg หลังเรนเดอร์)", fadeOut: "เฟดเอาต์อัตโนมัติ 2.5 วิ",
+      loudnorm: "ปรับความดังมาตรฐาน (−14 LUFS)", elapsed: "ใช้เวลา", freeMem: "คืน GPU & RAM ตอนนี้",
+      freeHint: "เอาโมเดลออกจากหน่วยความจำเมื่อคิวว่าง และจะทำเองหลังว่าง 15 นาที",
+      freed: "ComfyUI จะคืน GPU & RAM ทันทีที่คิวว่าง",
+      s1: "กำลังโหลดโมเดลเข้า GPU", s2: "กำลังเขียนโน้ตและแผนเพลง", s3: "กำลังแต่งโทเคนดนตรี", s4: "กำลังสร้างเสียง",
+      s5: "กำลังถอดรหัสคลื่นเสียง", s6: "มาสเตอร์และบันทึกลง Drive", sQueue: "รอคิว", sStep: "สเต็ป", sTokens: "โทเคน",
+      varOf: "เวอร์ชัน", of: "จาก", skipped: "ข้าม",
     },
   };
   let lang = store.get("rmb.lang") || ((navigator.language || "").toLowerCase().startsWith("th") ? "th" : "en");
@@ -131,6 +143,8 @@
       bpm: 128, key: "E major", meter: "4/4", voice: "male", lang: "th", mode: "vocal" },
     { name: "Anime Rock Ballad", th: "ร็อกบัลลาดอนิเมะ", style: "Emotional anime rock ballad, clean arpeggiated guitars into soaring distorted guitars, piano, string swells, powerful drums in the final chorus, cinematic build, glossy J-rock production",
       bpm: 84, key: "D major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
+    { name: "Anime J-Pop Rock", th: "อนิเมะ J-Pop ร็อก", style: "Upbeat Japanese anime opening theme, J-pop rock, bright distorted guitars with fast riffs, driving bass, energetic drums with fills, sparkling synth and piano layers, soaring catchy chorus, bright powerful female vocal, glossy anisong production",
+      bpm: 168, key: "E major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
     { name: "Synthwave Night Drive", th: "ซินธ์เวฟขับรถกลางคืน", style: "1980s synthwave, pulsing analog bass arpeggios, gated reverb drums, shimmering pads, neon night-drive mood, dreamy male vocal with chorus effect",
       bpm: 104, key: "F# minor", meter: "4/4", voice: "male", lang: "en", mode: "vocal" },
     { name: "1990s EDM 140", th: "EDM ยุค 90", style: "1990s Eurodance / trance EDM, four-on-the-floor kick, offbeat bass, supersaw stabs, rave piano chords, uplifting breakdown and drop, vintage synths, club mix",
@@ -146,8 +160,12 @@
   ];
   const DUR_CHIPS = [30, 60, 120, 180];
   const TECH_DEFAULTS = { steps: 15, cfg: 1, sampler: "ab3", scheduler: "simple", "score-mode": "abc", "music-temp": 1, "music-topp": 0.95, "abc-temp": 0.7 };
-  const NODE_STAGE = { "1": "stage_load", "6": "stage_abc", "7": "stage_encode", "8": "stage_latent", "9": "stage_encode",
-    "10": "stage_sample", "11": "stage_decode", "13": "stage_save" };
+  // The real pipeline of workflows/ace_music_flash_api.json, in execution order:
+  //   1/6 #1 CheckpointLoader · 2/6 #6 GenerateABC (score + plan, a language model) · 3/6 #7 Generate Music (music tokens,
+  //   a language model) · 4/6 #8–#10 latent + KSampler · 5/6 #11 VAEDecodeAudio · 6/6 #13 SaveAudio + studio mastering/Drive copy
+  const STAGES = ["s1", "s2", "s3", "s4", "s5", "s6"];
+  const STAGE_WEIGHT = [8, 22, 30, 30, 4, 6];
+  const NODE_STAGE_IDX = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1, "7": 2, "8": 3, "9": 3, "10": 3, "11": 4, "13": 5 };
   const NODE_NAMES = { "1": "CheckpointLoaderSimple", "2": "Caption", "3": "Lyrics", "4": "Duration", "5": "SeedNode", "6": "AceMusicFlashGenerateABC",
     "7": "TextEncodeAceMusicFlash", "8": "EmptyAceMusicFlashLatentAudio", "9": "ConditioningZeroOut", "10": "KSampler", "11": "VAEDecodeAudio", "13": "SaveAudioAdvanced" };
 
@@ -204,7 +222,14 @@
     if (g) g.setTransform(dpr, 0, 0, dpr, 0, 0);
     return [g, w, h];
   }
-  const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // Theme colours are read once per theme change, never inside the animation loop
+  // (getComputedStyle there forces a style recalculation every frame).
+  const C = { cyan: "#00F0FF", mag: "#FF2A85", amber: "#FFB800", dim: "#3B3B55" };
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+    C.cyan = v("--cyan", C.cyan); C.mag = v("--magenta", C.mag); C.amber = v("--amber", C.amber); C.dim = v("--line-hi", C.dim);
+  }
 
   // ================================================================== theme + language
   function setTheme(th) {
@@ -212,7 +237,7 @@
     document.documentElement.dataset.theme = th; store.set("rmb.theme2", th);
     seg("#theme-switch", "themeSet", th);
     const meta = $('meta[name="theme-color"]'); if (meta) meta.content = th === "light" ? "#ECEEF2" : "#09090D";
-    drawWave();
+    readColors(); drawWave(); drawEqIdle();
   }
   $("#theme-switch").addEventListener("click", (e) => { const b = e.target.closest("[data-theme-set]"); if (b) setTheme(b.dataset.themeSet); });
 
@@ -234,17 +259,58 @@
     KEYS.flatMap((k) => [`<option value="${k} major">${k} major</option>`, `<option value="${k} minor">${k} minor</option>`]).join("");
   $("#language").innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
 
+  // built-in presets + the user's own presets (kept in this browser)
+  let userPresets = [];
+  try { userPresets = JSON.parse(store.get("rmb.presets.user", "[]")) || []; } catch { userPresets = []; }
+  const saveUserPresets = () => store.set("rmb.presets.user", JSON.stringify(userPresets.slice(0, 40)));
   function renderPresets() {
-    $("#presets").innerHTML = PRESETS.map((p, i) =>
+    const builtIn = PRESETS.map((p, i) =>
       `<button type="button" data-preset="${i}" class="${i === S.preset ? "on" : ""}" title="${esc(p.style)}">${esc(lang === "th" ? p.th : p.name)}</button>`).join("");
+    const mine = userPresets.map((p, i) =>
+      `<button type="button" data-user="${i}" class="user${S.preset === `u${i}` ? " on" : ""}" title="${esc(p.style)}">${esc(p.name)}<span class="x" data-del-user="${i}" role="button" aria-label="${esc(t("del"))}">×</span></button>`).join("");
+    $("#presets").innerHTML = builtIn + mine + `<button type="button" class="add" id="preset-add">${esc(t("addPreset"))}</button>`;
+  }
+  function applyPreset(p) {
+    $("#style").value = p.style || ""; $("#bpm").value = p.bpm || ""; $("#keyscale").value = "";
+    if (p.key) ensureOption($("#keyscale"), p.key);
+    $("#timesig").value = p.meter || ""; $("#voice").value = p.voice || ""; $("#language").value = p.lang || "";
+    if (p.lockPlan !== undefined) $("#lock-plan").checked = !!p.lockPlan;
+    setMode(p.mode, false); renderPresets(); sync();
   }
   $("#presets").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del-user]");
+    if (del) {
+      e.stopPropagation();
+      const i = Number(del.dataset.delUser);
+      userPresets.splice(i, 1); saveUserPresets();
+      if (String(S.preset).startsWith("u")) S.preset = -1;
+      renderPresets(); toast(t("presetDeleted")); return;
+    }
+    if (e.target.closest("#preset-add")) {
+      $("#preset-save").hidden = false; $("#preset-name").value = ""; $("#preset-name").focus(); return;
+    }
+    const u = e.target.closest("[data-user]");
+    if (u) { S.preset = `u${u.dataset.user}`; applyPreset(userPresets[Number(u.dataset.user)]); return; }
     const b = e.target.closest("[data-preset]"); if (!b) return;
-    const p = PRESETS[Number(b.dataset.preset)];
     S.preset = Number(b.dataset.preset);
-    $("#style").value = p.style; $("#bpm").value = p.bpm || ""; $("#keyscale").value = p.key || ""; $("#timesig").value = p.meter || "";
-    $("#voice").value = p.voice || ""; $("#language").value = p.lang || "";
-    setMode(p.mode, false); renderPresets(); sync();
+    applyPreset({ ...PRESETS[S.preset], lockPlan: undefined });
+  });
+  function savePreset() {
+    const name = $("#preset-name").value.trim();
+    if (!name) { toast(t("presetNeedName"), true); $("#preset-name").focus(); return; }
+    const p = { name: name.slice(0, 32), style: $("#style").value.trim(), bpm: $("#bpm").value, key: $("#keyscale").value,
+      meter: $("#timesig").value, voice: $("#voice").value, lang: $("#language").value, lockPlan: $("#lock-plan").checked, mode: S.mode };
+    const same = userPresets.findIndex((x) => x.name.toLowerCase() === p.name.toLowerCase());
+    if (same >= 0) userPresets[same] = p; else userPresets.push(p);
+    saveUserPresets();
+    S.preset = `u${same >= 0 ? same : userPresets.length - 1}`;
+    $("#preset-save").hidden = true; renderPresets(); sync(); toast(t("presetSaved"));
+  }
+  $("#preset-save-ok").addEventListener("click", savePreset);
+  $("#preset-save-cancel").addEventListener("click", () => { $("#preset-save").hidden = true; });
+  $("#preset-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); savePreset(); }
+    if (e.key === "Escape") $("#preset-save").hidden = true;
   });
 
   function setMode(m, doSync = true) {
@@ -312,6 +378,7 @@
       seed: $("#seed").value, seedLock: $("#seed-lock").checked, steps: $("#steps").value, cfg: $("#cfg").value,
       sampler: $("#sampler").value, scheduler: $("#scheduler").value, format: $("#format").value, scoreMode: $("#score-mode").value,
       musicTemp: $("#music-temp").value, musicTopP: $("#music-topp").value, abcTemp: $("#abc-temp").value, preset: S.preset,
+      fadeOut: $("#fade-out").checked, loudnorm: $("#loudnorm").checked,
     };
   }
   function loadUi(u) {
@@ -328,7 +395,9 @@
     if (u.seedLock !== undefined) $("#seed-lock").checked = !!u.seedLock;
     if (u.vocal) S.mode = u.vocal === "instrumental" ? "instrumental" : "vocal";
     if (u.variations) S.variations = Math.min(4, Math.max(1, Number(u.variations) || 1));
-    if (u.preset !== undefined) S.preset = Number(u.preset);
+    if (u.preset !== undefined) S.preset = String(u.preset).startsWith("u") ? u.preset : Number(u.preset);
+    if (u.fadeOut !== undefined) $("#fade-out").checked = !!u.fadeOut;
+    if (u.loudnorm !== undefined) $("#loudnorm").checked = !!u.loudnorm;
     if (u.duration) { $("#duration").value = u.duration; S.customDur = u.customDur !== undefined ? !!u.customDur : !DUR_CHIPS.includes(Number(u.duration)); }
     seg("#mode", "mode", S.mode); renderPresets(); sync();
   }
@@ -358,8 +427,13 @@
     $("#gen-label").textContent = t("generate") + (S.variations > 1 ? ` ×${S.variations}` : "");
     store.set("rmb.patch", JSON.stringify(uiState()));
   }
-  $("#builder").addEventListener("input", (e) => { if (e.target.id === "style") { S.preset = -1; renderPresets(); } if (!e.target.closest("#composer")) sync(); });
-  $("#builder").addEventListener("change", (e) => { if (!e.target.closest("#composer")) sync(); });
+  const outsideSync = (e) => !e.target.closest("#composer") && !e.target.closest("#preset-save");
+  $("#builder").addEventListener("input", (e) => { if (e.target.id === "style" && S.preset !== -1) { S.preset = -1; renderPresets(); } if (outsideSync(e)) sync(); });
+  $("#builder").addEventListener("change", (e) => { if (outsideSync(e)) sync(); });
+  // Ctrl/⌘ + Enter = Generate, from anywhere in the Song Builder
+  $("#builder").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.target.closest("#composer") && !e.target.closest("#preset-save")) { e.preventDefault(); submitGenerate(); }
+  });
 
   // ================================================================== generate
   let genBusy = false;
@@ -382,9 +456,11 @@
       abc_temperature: num("abc-temp", 0.7), lock_plan: $("#lock-plan").checked,
       bpm: bpm || null, keyscale: $("#keyscale").value || null, timesignature: $("#timesig").value || null,
       language: inst ? null : ($("#language").value || null), variations: S.variations,
-      format: fmt, quality: quality || "", ui: uiState(), client_id: clientId,
+      format: fmt, quality: quality || "", fade_out: $("#fade-out").checked, fade_seconds: 2.5, loudnorm: $("#loudnorm").checked,
+      ui: uiState(), client_id: clientId,
     };
     sync();
+    ensureGraph(); // the click is a user gesture: unlock audio now so the "done" chime can play later
     genBusy = true;
     const btn = $("#gen-btn"); btn.disabled = true; $("#gen-label").textContent = t("queuing");
     try {
@@ -625,16 +701,59 @@
     if (i >= 0) S.jobs[i] = { ...S.jobs[i], ...job }; else S.jobs.unshift(job);
     renderQueue();
   }
-  function jobPct(j) {
-    if (j.status === "saving" || j.status === "done") return 100;
-    const p = S.progress[j.prompt_id];
-    // KSampler steps are the long part; earlier nodes count as the first 10 %
-    if (!p) return j.status === "running" ? 2 : 0;
-    if (p.stage === "stage_sample" && p.max) return Math.round(10 + (p.value / p.max) * 85);
-    if (p.stage === "stage_decode" || p.stage === "stage_save") return 96;
-    if (p.max) return Math.round((p.value / p.max) * 10);
-    return 5;
+  /** Where a job is in the 6-stage pipeline: stage index, progress inside the stage, overall %, label. */
+  function jobInfo(j) {
+    const skipScore = (j.settings || {}).score_mode && (j.settings || {}).score_mode !== "abc";
+    const done = (idx) => STAGE_WEIGHT.slice(0, idx).reduce((a, w) => a + w, 0);
+    if (j.status === "queued") return { idx: -1, frac: 0, pct: 0, indet: true, label: t("sQueue"), skipScore };
+    if (j.status === "done") return { idx: 6, frac: 1, pct: 100, indet: false, label: t("st_done"), skipScore };
+    if (j.status === "saving") return { idx: 5, frac: 0.5, pct: 97, indet: true, label: t("s6"), skipScore };
+    if (j.status !== "running") return { idx: -1, frac: 0, pct: 0, indet: false, label: t("st_" + j.status), skipScore };
+    const p = S.progress[j.prompt_id] || { idx: 0 };
+    const idx = p.idx || 0;
+    let frac = 0.3, indet = true, detail = "";
+    if (idx === 1 && p.value) {
+      // the score node allows up to 8192 tokens but stops when the score is complete, so the
+      // token count is shown instead of a misleading "x / 8192" percentage
+      frac = 1 - Math.exp(-p.value / 1500); detail = ` · ${p.value.toLocaleString()} ${t("sTokens")}`;
+    } else if (idx === 2 && p.max) {
+      frac = p.value / p.max; indet = false; detail = ` · ${p.value.toLocaleString()} / ${p.max.toLocaleString()} ${t("sTokens")}`;
+    } else if (idx === 3 && p.max && String(p.node) === "10") {
+      frac = p.value / p.max; indet = false; detail = ` · ${t("sStep")} ${p.value} / ${p.max}`;
+    }
+    frac = Math.max(0, Math.min(1, frac));
+    const pct = Math.min(99, Math.round(done(idx) + STAGE_WEIGHT[idx] * frac));
+    return { idx, frac, pct, indet, label: `${idx + 1}/6 ${t(STAGES[idx])}${detail}`, skipScore };
   }
+  const jobPct = (j) => jobInfo(j).pct;
+
+  // ---- UI updates from websocket bursts are coalesced: at most 4 repaints per second ----
+  let uiTimer = null;
+  function scheduleUi() { if (!uiTimer) uiTimer = setTimeout(() => { uiTimer = null; renderQueue(); }, 250); }
+
+  // ---- elapsed / ETA ----
+  const elapsedBase = {};   // prompt_id → { sec, at } from the server's /api/jobs
+  function elapsedOf(j) {
+    const p = S.progress[j.prompt_id];
+    if (p && p.t0) return (performance.now() - p.t0) / 1000;
+    const b = elapsedBase[j.prompt_id];
+    return b ? b.sec + (performance.now() - b.at) / 1000 : 0;
+  }
+  let renderHist = [];
+  try { renderHist = JSON.parse(store.get("rmb.renderStats", "[]")) || []; } catch { renderHist = []; }
+  function rememberRender(j) {
+    if (!j.elapsed || !(j.settings || {}).duration) return;
+    renderHist.push({ r: j.elapsed / j.settings.duration, m: j.settings.score_mode || "abc" });
+    renderHist = renderHist.slice(-10); store.set("rmb.renderStats", JSON.stringify(renderHist));
+  }
+  function etaOf(j, info, el) {
+    if (info.pct >= 12) return el * (100 - info.pct) / info.pct;
+    const same = renderHist.filter((h) => h.m === ((j.settings || {}).score_mode || "abc"));
+    if (!same.length) return null;
+    const r = same.reduce((a, h) => a + h.r, 0) / same.length;
+    return Math.max(0, r * ((j.settings || {}).duration || 60) - el);
+  }
+
   function renderQueue() {
     const ul = $("#queue"); if (!ul) return;
     const active = S.jobs.filter(isActive).length;
@@ -642,10 +761,10 @@
     const list = S.jobs.slice(0, 20);
     if (!list.length) { ul.innerHTML = `<li class="empty">${esc(t("queueEmpty"))}</li>`; renderRender(); return; }
     ul.innerHTML = list.map((j) => {
-      const s = j.settings || {}, p = S.progress[j.prompt_id] || {};
-      const pct = jobPct(j);
+      const s = j.settings || {};
+      const info = jobInfo(j), pct = info.pct;
       let sub = `≤${mmss(s.duration)} · ${s.instrumental ? t("inst") : t("vocal")} · seed ${j.seed}`;
-      if (j.status === "running") sub = `${t(p.stage || "stage_load")}${p.max ? ` ${p.value}/${p.max}` : ""} · ${sub}`;
+      if (j.status === "running" || j.status === "saving") sub = `${info.label} · ${sub}`;
       const acts = [];
       if (isActive(j) && j.status !== "saving") acts.push(`<button type="button" class="ibtn del" data-cancel="${esc(j.prompt_id)}">✕ ${esc(t("cancel"))}</button>`);
       if (j.status === "done" && j.tracks && j.tracks[0]) acts.push(`<button type="button" class="ibtn" data-playname="${esc(j.tracks[0])}">▶ ${esc(t("play"))}</button>`);
@@ -659,34 +778,44 @@
     }).join("");
     renderRender();
   }
-  /** Progress ring around the disc + the render badge + the status pill. */
+  /** Progress ring around the disc, the render panel (stage, elapsed, ETA, variation, RAM/VRAM) and the status pill. */
+  let tick = null;
   function renderRender() {
     const running = S.jobs.find((j) => j.status === "running") || S.jobs.find((j) => j.status === "saving");
-    const queued = S.jobs.filter((j) => j.status === "queued").length;
-    const wrap = $("#disc-wrap"), badge = $("#render-badge");
-    if (!running && !queued) {
-      wrap.classList.remove("rendering", "indet"); badge.hidden = true;
+    const queued = S.jobs.filter((j) => j.status === "queued");
+    const wrap = $("#disc-wrap"), badge = $("#render-badge"), panel = $("#render-panel");
+    if (!running && !queued.length) {
+      wrap.classList.remove("rendering", "indet"); badge.hidden = true; panel.hidden = true;
       $("#ring-fill").style.strokeDasharray = "0 100";
-      renderStatus(); return;
+      if (tick) { clearInterval(tick); tick = null; }
+      renderStatus(); kickLoop(); return;
     }
+    if (!tick) tick = setInterval(renderRender, 1000);   // elapsed / ETA clock
     wrap.classList.add("rendering");
-    badge.hidden = false;
-    if (running) {
-      const p = S.progress[running.prompt_id] || {};
-      const pct = jobPct(running);
-      const indet = running.status === "running" && !p.max;
-      wrap.classList.toggle("indet", indet);
-      $("#ring-fill").style.strokeDasharray = indet ? "" : `${pct} ${100 - pct}`;
-      $("#render-pct").textContent = `${pct}%`;
-      const stage = running.status === "saving" ? t("st_saving") : t(p.stage || "stage_load");
-      $("#render-stage").textContent = `${stage}${p.max && p.stage === "stage_sample" ? ` ${p.value}/${p.max}` : ""}${queued ? ` · +${queued}` : ""}`;
-    } else {
-      wrap.classList.add("indet");
-      $("#ring-fill").style.strokeDasharray = "";
-      $("#render-pct").textContent = `${queued}×`;
-      $("#render-stage").textContent = t("stage_queue");
-    }
-    renderStatus();
+    badge.hidden = false; panel.hidden = false;
+    const j = running || queued[queued.length - 1];
+    const info = jobInfo(j);
+    $("#ring-fill").style.strokeDasharray = `${info.pct} ${100 - info.pct}`;
+    $("#render-pct").textContent = running ? `${info.pct}%` : `${queued.length}×`;
+    $("#render-stage").textContent = running ? `${Math.max(1, info.idx + 1)}/6` : t("sQueue");
+    $("#rp-stage").textContent = info.label;
+    const group = S.jobs.filter((x) => x.settings && x.settings.batch && x.settings.batch === (j.settings || {}).batch);
+    $("#rp-var").textContent = group.length > 1 ? `${t("varOf")} ${j.settings.variation || 1} ${t("of")} ${group.length}` : (queued.length && running ? `+${queued.length} ${t("queued").toLowerCase()}` : "");
+    $$("#rp-steps i").forEach((el, i) => {
+      el.className = info.skipScore && i === 1 ? "skip" : i < info.idx ? "done" : i === info.idx ? "now" : "";
+    });
+    const bar = $("#rp-fill");
+    bar.parentElement.classList.toggle("indet", !running || info.indet);
+    bar.style.width = `${Math.round((running ? info.frac : 0) * 100)}%`;
+    const el = running ? elapsedOf(j) : 0;
+    $("#rp-elapsed").textContent = running ? mmss(el) : "—";
+    const eta = running ? etaOf(j, info, el) : null;
+    $("#rp-eta").textContent = eta === null ? "—" : `~${mmss(eta)}`;
+    const st = S.stats || {};
+    $("#rp-ram").textContent = st.ram && st.ram.total ? `${gb(st.ram.total - st.ram.free)}/${gb(st.ram.total)} GB` : "—";
+    const dev = st.devices && st.devices[0];
+    $("#rp-vram").textContent = dev && dev.vram_total ? `${gb(dev.vram_total - (dev.vram_free || 0))}/${gb(dev.vram_total)} GB` : "—";
+    renderStatus(); kickLoop();
   }
   $("#queue").addEventListener("click", async (e) => {
     const c = e.target.closest("[data-cancel]");
@@ -711,17 +840,20 @@
       const fresh = [];
       for (const j of S.jobs) {
         const was = before.get(j.prompt_id);
-        if (j.status === "done" && was && was !== "done") fresh.push(j);
+        if (j.elapsed !== undefined && isActive(j)) elapsedBase[j.prompt_id] = { sec: j.elapsed, at: performance.now() };
+        if (j.status === "done" && was && was !== "done") { fresh.push(j); rememberRender(j); }
         if (j.status === "error" && was && was !== "error") { toast(`${t("failed")}: ${j.error || ""}`, true); }
         if (!isActive(j)) delete S.progress[j.prompt_id];
       }
       renderQueue();
       if (fresh.length) {
         toast(t("saved"));
+        if (document.hidden && !S.jobs.some(isActive)) { doneTitle = `✓ ${t("st_done")} — RMB`; chime(); }
         await loadLibrary();
         const first = fresh[fresh.length - 1];   // jobs are newest-first; v1 is the oldest of the batch
         if (audio.paused && first.tracks && first.tracks[0]) { const tr = S.library.find((x) => x.name === first.tracks[0]); if (tr) playTrack(tr); }
       }
+      renderStatus();
       schedulePoll(S.jobs.some(isActive) ? 2000 : 15000);
     } catch { schedulePoll(8000); }
   }
@@ -732,7 +864,7 @@
     try {
       const proto = location.protocol === "https:" ? "wss" : "ws";
       ws = new WebSocket(`${proto}://${location.host}/ws?clientId=${encodeURIComponent(clientId)}`);
-      ws.onopen = () => { S.wsOk = true; wsRetry = 1000; renderStatus(); };
+      ws.onopen = () => { S.wsOk = true; wsRetry = 1000; renderStatus(); pollJobs(); };  // resync after a tunnel blip
       ws.onclose = () => { S.wsOk = false; renderStatus(); setTimeout(connectWs, wsRetry); wsRetry = Math.min(wsRetry * 2, 15000); };
       ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
       ws.onmessage = (ev) => {
@@ -750,14 +882,19 @@
   function onWs(type, d) {
     const pid = d.prompt_id;
     wsToLog(type, d);
+    const prog = (node, extra) => {
+      const prev = S.progress[pid] || {};
+      const idx = NODE_STAGE_IDX[String(node)] ?? prev.idx ?? 0;
+      S.progress[pid] = { ...prev, idx, node: String(node), value: 0, max: 0, ...extra };
+    };
     switch (type) {
-      case "execution_start": S.progress[pid] = { stage: "stage_load" }; markJob(pid, "running"); break;
+      case "execution_start": S.progress[pid] = { idx: 0, t0: performance.now() }; markJob(pid, "running"); break;
       case "executing":
-        if (d.node == null) schedulePoll(300);
-        else if (pid) { S.progress[pid] = { stage: NODE_STAGE[String(d.node)] || (S.progress[pid] || {}).stage || "stage_load" }; markJob(pid, "running"); }
+        if (d.node == null) { schedulePoll(300); break; }
+        if (pid) { prog(d.node, {}); markJob(pid, "running"); }
         break;
       case "progress":
-        if (pid) { S.progress[pid] = { stage: NODE_STAGE[String(d.node)] || (S.progress[pid] || {}).stage, value: d.value, max: d.max }; markJob(pid, "running"); }
+        if (pid) { prog(d.node, { value: d.value, max: d.max }); markJob(pid, "running"); }
         break;
       case "execution_success": markJob(pid, "saving"); schedulePoll(300); break;
       case "execution_error": markJob(pid, "error", d.exception_message || "ComfyUI error"); schedulePoll(300); break;
@@ -765,7 +902,7 @@
       case "rmb_error": S.wsOk = false; break;
       default: return;
     }
-    renderQueue();
+    scheduleUi();
   }
 
   // ================================================================== status pill + telemetry
@@ -775,6 +912,8 @@
     const name = (dev.name || "GPU").replace(/^cuda:\d+\s*/, "").replace(/\s*:\s*\w+$/, "").replace(/^NVIDIA\s+/i, "").replace(/-\w*GB.*$/i, "");
     return `${name} · ${gb(dev.vram_total - (dev.vram_free || 0))}/${gb(dev.vram_total)} GB`;
   }
+  const BASE_TITLE = document.title;
+  let doneTitle = "";
   function renderStatus() {
     const h = S.health;
     const online = !!(h && h.comfy) && !(S.stats && S.stats.comfy === false);
@@ -784,13 +923,15 @@
     if (!h) { led = ""; text = t("connecting"); }
     else if (!online) { led = "down"; text = t("offline"); }
     else if (h.checkpoint_found === false) { led = "down"; text = t("noModel"); }
-    if (online && running) { led = "busy"; text = `${t("rendering")} ${jobPct(running)}%`; }
+    if (online && running) { const info = jobInfo(running); led = "busy"; text = `${t("rendering")} ${Math.max(1, info.idx + 1)}/6 · ${info.pct}%`; }
     else if (online && queued) { led = "busy"; text = `${t("queued")} ${queued}`; }
     $("#status-led").className = "led " + led;
     $("#status-text").textContent = text;
     $("#status-gpu").textContent = gpuShort();
     $("#monitor-led").className = "led led-mini " + (S.wsOk && online ? "ok" : online ? "busy" : h ? "down" : "");
     $("#status-pill").title = `${t("statusTip")}${h && h.error ? ` · ${h.error}` : ""}`;
+    // background tabs: progress in the tab title
+    document.title = running ? `${jobInfo(running).pct}% · ${t("rendering")} — RMB` : queued ? `${t("queued")} — RMB` : doneTitle || BASE_TITLE;
   }
   async function checkHealth() {
     try { S.health = await api("/api/health"); } catch (ex) { S.health = { comfy: false, error: ex.message }; }
@@ -837,8 +978,9 @@
   }
   async function pollStats() {
     try { S.stats = await api("/api/stats"); } catch { S.stats = { comfy: false }; }
-    renderMonitor(); renderStatus();
-    setTimeout(pollStats, $("#monitor").classList.contains("open") ? 3000 : 6000);
+    if ($("#monitor").classList.contains("open")) renderMonitor();
+    renderStatus(); if (S.jobs.some(isActive)) renderRender();
+    setTimeout(pollStats, S.jobs.some(isActive) || $("#monitor").classList.contains("open") ? 2500 : 8000);
   }
   async function loadOptions() {
     try {
@@ -868,39 +1010,51 @@
     if (e.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(tag) && !e.target.isContentEditable) { e.preventDefault(); togglePlay(); }
   });
 
+  $("#free-mem").addEventListener("click", async () => {
+    try { await api("/api/free", { method: "POST", body: JSON.stringify({ unload: true }) }); toast(t("freed")); setTimeout(pollStats, 3000); }
+    catch (ex) { toast(ex.message, true); }
+  });
+
   // ================================================================== live log (SSE + websocket events)
-  const LOG_MAX = 2500;
+  // Bounded log: 1000 lines in memory (Copy), 200 in the DOM. New lines are appended in one batch
+  // at most every 250 ms; the screen is only rebuilt when the filter changes.
+  const LOG_KEEP = 1000, LOG_DOM = 200;
   const logLines = [];
-  let logFilter = "all", logES = null, pendingHtml = "", flushQueued = false;
+  let logFilter = "all", logES = null, pending = [], flushTimer = null;
   const screen = $("#log-screen");
   const hhmmss = (ts) => { const d = new Date(ts * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
   const lineVisible = (l) => logFilter === "all" || (logFilter === "error" ? l.level === "error" : l.src === logFilter);
   const lineHtml = (l) => `<span class="ln l-${esc(l.level)}"><span class="ts">${hhmmss(l.t)}</span> <span class="s-${esc(l.src)}">[${esc(String(l.src).toUpperCase())}]</span> ${esc(l.msg)}</span>`;
   function scrollLog(force) { if (force || $("#log-auto").checked) screen.scrollTop = screen.scrollHeight; }
   const raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : (f) => setTimeout(f, 16);
+  function flushLog() {
+    flushTimer = null;
+    const vis = pending.filter(lineVisible).slice(-LOG_DOM); pending = [];
+    if (!vis.length) return;
+    screen.insertAdjacentHTML("beforeend", vis.map(lineHtml).join(""));
+    let extra = screen.childElementCount - LOG_DOM;
+    while (extra-- > 0) screen.firstElementChild.remove();
+    if ($("#monitor").classList.contains("open")) scrollLog();
+  }
   function addLog(l) {
     if (!l || l.msg === undefined) return;
-    l.src = l.src || "studio"; l.level = l.level || "info"; l.t = l.t || Date.now() / 1000;
-    logLines.push(l);
-    if (logLines.length > LOG_MAX) { logLines.splice(0, logLines.length - LOG_MAX); renderLog(); return; }
-    if (!lineVisible(l)) return;
-    pendingHtml += lineHtml(l);
-    if (!flushQueued) {
-      flushQueued = true;
-      raf(() => {
-        screen.insertAdjacentHTML("beforeend", pendingHtml); pendingHtml = ""; flushQueued = false;
-        while (screen.childElementCount > LOG_MAX) screen.firstElementChild.remove();
-        scrollLog();
-      });
-    }
+    let msg = String(l.msg);
+    if (msg.includes("\r")) msg = msg.split("\r").filter((x) => x.trim()).pop() || "";
+    if (msg.length > 1200) msg = msg.slice(0, 1200) + " …";
+    const line = { t: l.t || Date.now() / 1000, src: l.src || "studio", level: l.level || "info", msg };
+    logLines.push(line);
+    if (logLines.length > LOG_KEEP + 200) logLines.splice(0, logLines.length - LOG_KEEP);
+    pending.push(line);
+    if (pending.length > LOG_DOM * 2) pending = pending.slice(-LOG_DOM);
+    if (!flushTimer) flushTimer = setTimeout(flushLog, 250);
   }
-  function renderLog() { pendingHtml = ""; screen.innerHTML = logLines.filter(lineVisible).map(lineHtml).join(""); scrollLog(true); }
+  function renderLog() { pending = []; screen.innerHTML = logLines.filter(lineVisible).slice(-LOG_DOM).map(lineHtml).join(""); scrollLog(true); }
   const localLog = (src, level, msg) => addLog({ t: Date.now() / 1000, src, level, msg });
   $("#log-filter").addEventListener("click", (e) => {
     const b = e.target.closest("[data-f]"); if (!b) return;
     logFilter = b.dataset.f; seg("#log-filter", "f", logFilter); renderLog();
   });
-  $("#log-clear").addEventListener("click", () => { logLines.length = 0; pendingHtml = ""; screen.innerHTML = ""; });
+  $("#log-clear").addEventListener("click", () => { logLines.length = 0; pending = []; screen.innerHTML = ""; });
   $("#log-auto").addEventListener("change", () => scrollLog());
   $("#log-copy").addEventListener("click", async () => {
     const text = logLines.filter(lineVisible).map((l) => `${hhmmss(l.t)} [${String(l.src).toUpperCase()}] ${l.msg}`).join("\n");
@@ -915,7 +1069,7 @@
     if (!window.EventSource) { localLog("studio", "warning", "EventSource not supported by this browser"); return; }
     try { if (logES) logES.close(); } catch { /* ignore */ }
     let first = true;
-    logES = new EventSource("/api/logs/stream?backlog=400");
+    logES = new EventSource("/api/logs/stream?backlog=200");
     logES.onopen = () => { if (first) { localLog("studio", "info", t("logConnected")); first = false; } };
     logES.onmessage = (ev) => { try { addLog(JSON.parse(ev.data)); } catch { /* ignore */ } };
   }
@@ -1205,36 +1359,29 @@
   speed.addEventListener("input", () => { audio.playbackRate = Number(speed.value); $("#speed-val").textContent = `${Number(speed.value).toFixed(2)}×`; });
   speed.addEventListener("dblclick", () => { speed.value = 1; speed.dispatchEvent(new Event("input")); });
 
-  audio.addEventListener("play", renderPlayState);
+  audio.addEventListener("play", () => { renderPlayState(); kickLoop(); });
   audio.addEventListener("pause", renderPlayState);
   audio.addEventListener("loadedmetadata", () => {
     $("#t-dur").textContent = mmss(audio.duration);
     if (S.current && !S.current.duration_sec && isFinite(audio.duration)) { S.current.duration_sec = audio.duration; renderNow(); renderTracks(); }
   });
-  audio.addEventListener("timeupdate", () => { $("#t-cur").textContent = mmss(audio.currentTime); });
+  audio.addEventListener("timeupdate", () => { $("#t-cur").textContent = mmss(audio.currentTime); if (!loopOn) drawWave(false); });
   audio.addEventListener("ended", () => { if (S.loop !== "one") step(1); });
   audio.addEventListener("error", () => { if (audio.getAttribute("src")) { toast(t("audioErr"), true); renderPlayState(); } });
 
   // ---------- waveform (seek bar) ----------
   const wave = $("#wave");
+  /** Waveform overview comes from the server (computed once with ffmpeg and cached in the .json),
+   *  so the browser never downloads and decodes a whole song just to draw the seek bar. */
   async function loadPeaks(tr) {
     if (S.peaks.has(tr.name)) { drawWave(); return; }
     S.peaks.set(tr.name, null); drawWave();
     try {
-      ensureGraph(); if (!actx) return;
-      const buf = await (await fetch(tr.url)).arrayBuffer();
-      const decoded = await new Promise((res, rej) => { const p = actx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
-      const N = 600, ch0 = decoded.getChannelData(0), ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : ch0;
-      const block = Math.max(1, Math.floor(ch0.length / N)), peaks = new Float32Array(N);
-      let max = 0;
-      for (let i = 0; i < N; i++) {
-        let m = 0; const s0 = i * block;
-        for (let k = 0; k < block; k += 4) { const v = Math.max(Math.abs(ch0[s0 + k] || 0), Math.abs(ch1[s0 + k] || 0)); if (v > m) m = v; }
-        peaks[i] = m; if (m > max) max = m;
-      }
-      if (max > 0) for (let i = 0; i < N; i++) peaks[i] /= max;
-      S.peaks.set(tr.name, peaks);
+      const r = await api(`/api/library/${encodeURIComponent(tr.name)}/peaks`);
+      if (r && Array.isArray(r.peaks) && r.peaks.length) S.peaks.set(tr.name, Float32Array.from(r.peaks));
+      else S.peaks.delete(tr.name);
     } catch { S.peaks.delete(tr.name); }
+    if (S.peaks.size > 30) S.peaks.delete(S.peaks.keys().next().value);
     drawWave();
   }
   let waveKey = "";
@@ -1247,7 +1394,7 @@
     waveKey = key;
     const [g, w, h] = fitCanvas(wave); if (!g) return;
     g.clearRect(0, 0, w, h);
-    const cyan = cssVar("--cyan") || "#00F0FF", mag = cssVar("--magenta") || "#FF2A85", dim = cssVar("--line-hi") || "#3B3B55";
+    const cyan = C.cyan, mag = C.mag, dim = C.dim;
     const bars = Math.max(40, Math.floor(w / 3)), bw = w / bars, mid = h / 2;
     const grad = g.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, cyan); grad.addColorStop(1, mag);
     for (let i = 0; i < bars; i++) {
@@ -1280,17 +1427,21 @@
   wave.addEventListener("click", (e) => { if (!seeking) seekFromEvent(e); });
 
   // ---------- EQ bars (real AnalyserNode data, 60 fps) + bass pulse on the disc ----------
+  // The loop only runs while audio plays (60 fps) or a render is in progress (~20 fps pulse),
+  // and stops completely when the tab is hidden. Idle = one static frame, zero CPU.
   const eq = $("#eq");
-  let eqLevels = [], bassSmooth = 0;
-  function frame() {
+  let eqLevels = [], bassSmooth = 0, loopOn = false, lastFrame = 0;
+  const isPlaying = () => !!(S.current && !audio.paused);
+  const isRendering = () => $("#disc-wrap").classList.contains("rendering");
+  function kickLoop() {
+    if (loopOn || document.hidden || !(isPlaying() || isRendering())) return;
+    loopOn = true; raf(frame);
+  }
+  function drawEq(live, rendering, now) {
     const [g, w, h] = fitCanvas(eq);
-    const live = !!(analyser && S.current && !audio.paused);
-    if (live) analyser.getByteFrequencyData(freq);
     const bars = Math.max(24, Math.min(72, Math.floor(w / 9)));
     if (eqLevels.length !== bars) eqLevels = new Array(bars).fill(0);
     const nyq = actx ? actx.sampleRate / 2 : 24000;
-    const now = performance.now() / 1000;
-    const rendering = $("#disc-wrap").classList.contains("rendering");
     for (let i = 0; i < bars; i++) {
       let v;
       if (live) {
@@ -1298,38 +1449,57 @@
         const a = Math.floor((f0 / nyq) * freq.length), b = Math.max(a + 1, Math.ceil((f1 / nyq) * freq.length));
         let m = 0; for (let k = a; k < Math.min(b, freq.length); k++) m = Math.max(m, freq[k]);
         v = m / 255;
-      } else if (rendering) {
-        v = 0.18 + 0.16 * (1 + Math.sin(now * 5 - i * 0.35)) / 2;   // synth pulse while a render runs
-      } else v = 0.03 + 0.025 * (1 + Math.sin(now * 1.5 + i * 0.45));
-      eqLevels[i] = v > eqLevels[i] ? v : eqLevels[i] * 0.9 + v * 0.1;
+      } else if (rendering) v = 0.18 + 0.16 * (1 + Math.sin(now * 5 - i * 0.35)) / 2;
+      else v = 0.04 + 0.02 * (1 + Math.sin(i * 0.45));
+      eqLevels[i] = v > eqLevels[i] || !live ? v : eqLevels[i] * 0.9 + v * 0.1;
     }
-    if (g) {
-      g.clearRect(0, 0, w, h);
-      const cyan = cssVar("--cyan") || "#00F0FF", mag = cssVar("--magenta") || "#FF2A85", amber = cssVar("--amber") || "#FFB800";
-      const grad = g.createLinearGradient(0, h, 0, 0);
-      if (rendering && !live) { grad.addColorStop(0, amber); grad.addColorStop(1, mag); }
-      else { grad.addColorStop(0, cyan); grad.addColorStop(1, mag); }
-      const bw = w / bars;
-      g.fillStyle = grad;
-      g.shadowColor = live ? mag : "transparent"; g.shadowBlur = live ? 8 : 0;
-      g.globalAlpha = live ? 1 : 0.55;
-      for (let i = 0; i < bars; i++) {
-        const bh = Math.max(2, eqLevels[i] * (h - 2));
-        g.fillRect(i * bw + 1, h - bh, Math.max(1, bw - 2.5), bh);
-      }
-      g.globalAlpha = 1; g.shadowBlur = 0;
+    if (!g) return;
+    g.clearRect(0, 0, w, h);
+    const grad = g.createLinearGradient(0, h, 0, 0);
+    grad.addColorStop(0, rendering && !live ? C.amber : C.cyan); grad.addColorStop(1, C.mag);
+    const bw = w / bars;
+    g.fillStyle = grad; g.globalAlpha = live ? 1 : 0.55;
+    for (let i = 0; i < bars; i++) { const bh = Math.max(2, eqLevels[i] * (h - 2)); g.fillRect(i * bw + 1, h - bh, Math.max(1, bw - 2.5), bh); }
+    g.globalAlpha = 1;
+  }
+  function drawEqIdle() { if (!loopOn) drawEq(false, false, 0); }
+  function frame(ts) {
+    const live = !!(analyser && isPlaying()), rendering = isRendering();
+    if (document.hidden || !(isPlaying() || rendering)) {
+      loopOn = false; disc.style.setProperty("--bass", "0"); drawEq(false, false, 0); drawWave(); return;
     }
-    // bass (≈ 30–150 Hz) drives the disc glow/scale through the --bass CSS variable
+    if (!live && ts - lastFrame < 50) { raf(frame); return; }   // render pulse: ~20 fps is plenty
+    lastFrame = ts;
+    if (live) analyser.getByteFrequencyData(freq);
+    drawEq(live, rendering, (ts || 0) / 1000);
     let bass = 0;
     if (live) {
+      const nyq = actx.sampleRate / 2;
       const lo = Math.max(1, Math.floor((30 / nyq) * freq.length)), hi = Math.max(lo + 1, Math.ceil((150 / nyq) * freq.length));
       let sum = 0; for (let k = lo; k < hi; k++) sum += freq[k];
       bass = Math.max(0, (sum / (hi - lo) / 255 - 0.45) / 0.55);
     }
     bassSmooth = bass > bassSmooth ? bass : bassSmooth * 0.85;
     disc.style.setProperty("--bass", bassSmooth.toFixed(3));
-    drawWave(false);
+    if (live) drawWave(false);
     raf(frame);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { doneTitle = ""; renderStatus(); pollJobs(); kickLoop(); }
+  });
+  /** Soft two-note chime when a render finishes while the tab is in the background. */
+  function chime() {
+    try {
+      ensureGraph(); if (!actx) return;
+      const t0 = actx.currentTime;
+      [880, 1318.5].forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t0 + i * 0.16); g.gain.linearRampToValueAtTime(0.12, t0 + i * 0.16 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.16 + 0.5);
+        o.connect(g); g.connect(actx.destination); o.start(t0 + i * 0.16); o.stop(t0 + i * 0.16 + 0.55);
+      });
+    } catch { /* audio unavailable */ }
   }
 
   // ================================================================== boot
@@ -1340,7 +1510,7 @@
   setTab("tracks");
   if (window.ResizeObserver) new ResizeObserver(() => drawWave()).observe(wave);
   window.addEventListener("resize", () => drawWave());
+  readColors(); drawEqIdle();
   checkHealth(); pollStats(); loadOptions(); loadLibrary(); pollJobs(); connectLog();
-  raf(frame);
   connectWs();
 })();

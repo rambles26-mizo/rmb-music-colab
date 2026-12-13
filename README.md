@@ -26,7 +26,31 @@ Colours have one meaning each: magenta for actions and active toggles, cyan for 
 
 Audio is streamed by the studio server itself, from the same origin as the page, with Range support. That is why the analyser can read it without CORS and seeking works.
 
-Keyboard: `Space` play / pause, `Esc` closes the monitor.
+Keyboard: `Space` play / pause, `Ctrl/⌘ + Enter` generate (anywhere in the Song Builder), `Esc` closes the monitor.
+
+**Presets:** built-in chips (incl. *Anime J-Pop Rock*, 168 BPM, E major, female, Japanese) plus your own: **+ Save preset** stores style, BPM, key, meter, voice, language, mode and Lock-to-plan in this browser; × deletes one.
+
+**Mastering** (Advanced): *Smart fade-out 2.5 s* (on by default) fades the real end of the song so nothing stops abruptly; *Loudness normalize* runs ffmpeg `loudnorm` to −14 LUFS / −1 dBTP. Both run once on disk after the render, in the same pass as the FLAC → WAV conversion.
+
+### Render status
+
+While a song renders, a panel under the turntable shows the real pipeline of the workflow, the ring around the disc shows overall progress, and the status pill and the browser tab title show it too (handy when the tab is in the background; a soft chime plays when a background render finishes).
+
+| Stage | Nodes | What you see |
+|---|---|---|
+| 1/6 Loading model into GPU | `#1` CheckpointLoaderSimple | only slow the first time |
+| 2/6 Writing score & plan | `#6` AceMusicFlashGenerateABC | token count (the node allows up to 8192 tokens but stops when the score is done, so a percentage would be misleading). Marked *skipped* in *Auto score* / *No score* |
+| 3/6 Composing music tokens | `#7` ACE Music Flash Generate Music | tokens done / total |
+| 4/6 Generating audio | `#8`–`#10` latent + KSampler | step X / Y |
+| 5/6 Decoding waveform | `#11` VAEDecodeAudio | |
+| 6/6 Mastering & saving to Drive | `#13` SaveAudioAdvanced + studio (download, ffmpeg, waveform overview, `.json`) | |
+
+It also shows elapsed time, an ETA (from progress, or from your last renders before progress is meaningful), which variation is rendering (`2 of 3`), and live system RAM and GPU VRAM.
+
+### Performance and memory
+
+* **Browser:** ComfyUI reports language-model progress once per token. The studio server passes at most about 5 progress updates per node per second, the page repaints the queue and status at most 4 times per second, the live log keeps 200 lines on screen (1000 for Copy), and the turntable/EQ animation runs only while audio plays or a render is active, and never in a hidden tab. Waveforms come from the server (`/peaks`), so the browser no longer downloads and decodes whole songs.
+* **Colab RAM / VRAM:** cell 1 has `MEMORY_MODE`. *auto* picks *t4-safe* on VMs with less than 20 GB RAM: `--cache-ram 4 --disable-pinned-memory` (keep 4 GB headroom, no page-locked copy of the model). *low-ram* uses `--cache-none --disable-pinned-memory`. The model stays loaded across the variations of one batch on purpose, because reloading 6.9 GB for every variation is what spikes RAM. After `IDLE_FREE_MINUTES` (15) with an empty queue, the studio asks ComfyUI (`POST /free`) to unload the model and clear its cache; *Free GPU & RAM now* in the Monitor drawer does it immediately. Downloads from ComfyUI and all ffmpeg work stream on disk.
 
 ### Every control and the node it drives
 
@@ -151,7 +175,9 @@ Lyrics:
 | POST | `/api/interrupt` | Stop whatever is running |
 | GET | `/api/queue` | Raw ComfyUI queue |
 | GET | `/api/library` | Tracks in the Drive output folder |
-| GET | `/api/library/{name}/audio[?download=true]` | Stream / download a track |
+| GET | `/api/library/{name}/audio[?download=true]` | Stream / download a track (Range requests supported) |
+| GET | `/api/library/{name}/peaks` | 600-point waveform overview (computed once with ffmpeg, cached in the `.json`) |
+| POST | `/api/free` | Ask ComfyUI to free its cache and unload the model when idle (`{"unload": false}` keeps the model) |
 | PATCH / DELETE | `/api/library/{name}` | Rename (`{"title": ...}`) / move to `.trash` |
 | WS | `/ws?clientId=...` | Relay of ComfyUI's websocket (progress events) |
 
@@ -159,7 +185,7 @@ Songs are copied to Drive by the server itself, so they are saved even if you cl
 
 Also: `GET /api/stats` (GPU, RAM, Drive, disk, queue), `GET /api/logs/stream` (Server-Sent Events) and `GET /api/logs`, `POST /api/library/{name}/send-to-video`, `GET /api/media` and `GET /api/media/file?root=music|video&path=…`.
 
-Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VIDEO_DIR`, `RMB_DRIVE_MOUNT`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_HOST`, `RMB_PORT`.
+Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VIDEO_DIR`, `RMB_DRIVE_MOUNT`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_IDLE_FREE` (seconds, default 900, 0 = off), `RMB_HOST`, `RMB_PORT`.
 
 ## Run locally (own GPU)
 
@@ -177,7 +203,8 @@ COMFY_URL=http://127.0.0.1:8188 RMB_OUTPUT_DIR=./outputs python server.py
 | Status pill says **ComfyUI offline** | Check `/content/logs/comfyui.log`; re-run cell 6. |
 | **Checkpoint missing** | Re-run cell 5. The Drive file must be ~6.92 GB; delete a partial file and retry. |
 | `Value not in list` / unknown node `TextEncodeAceMusicFlash` | ComfyUI is too old. Keep `COMFYUI_BRANCH = master` and re-run cell 4. |
-| CUDA out of memory | Shorter max duration, *No score* mode, or a bigger GPU (L4/A100). |
+| CUDA out of memory / Colab RAM crash | Set `MEMORY_MODE = "low-ram"` in cell 1, use a shorter max duration or *No score* mode, press *Free GPU & RAM now*, or use a bigger GPU (L4/A100). If ComfyUI was started by rmb-video-colab it keeps its own flags. |
+| Browser shows "Page Unresponsive" during a render | Fixed: the server used to resend ComfyUI's whole 300-line log every second while a progress bar was updating, and the page rebuilt a 2,500-line log for each new line. Pull the latest code (re-run cells 3 and 6). |
 | Link stopped working | Cell 6 keeps running and restarts a dropped tunnel (it prints the new link). If the runtime disconnected, re-run cell 6. |
 | `Tunnel did not start` / no trycloudflare link | Cell 6 now retries 3× over HTTP/2 (Colab often blocks QUIC), prints the cloudflared log, and always shows the **Colab proxy** fallback link (works in the browser signed in to the same Google account). trycloudflare.com can also be rate-limited; wait a minute and re-run. |
 | Download from Hugging Face is slow / 429 | Add `HF_TOKEN` in Colab Secrets (🔑). |

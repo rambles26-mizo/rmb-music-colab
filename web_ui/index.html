@@ -66,6 +66,11 @@
           <label class="label" for="style" data-i18n="style">Style &amp; sound</label>
           <textarea id="style" rows="3" data-i18n-ph="stylePh" placeholder="Genre, mood, instruments, vocal tone, production…"></textarea>
           <div class="chips" id="presets"></div>
+          <div class="inline preset-save" id="preset-save" hidden>
+            <input id="preset-name" type="text" maxlength="32" data-i18n-ph="presetNamePh" placeholder="Preset name">
+            <button type="button" class="btn btn-sm btn-magenta" id="preset-save-ok" data-i18n="save">Save</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="preset-save-cancel" data-i18n="cancel">Cancel</button>
+          </div>
         </div>
 
         <!-- Musical row -->
@@ -242,7 +247,7 @@
               </select>
             </label>
             <label class="field"><span class="label" data-i18n="meter">Meter</span>
-              <select id="timesig"><option value="" data-i18n="auto">Auto</option><option>4/4</option><option>3/4</option><option>6/8</option><option>2/4</option></select>
+              <select id="timesig"><option value="" data-i18n="auto">Auto</option><option>4/4</option><option>3/4</option><option>6/8</option></select>
             </label>
             <label class="field"><span class="label" data-i18n="format">File format</span>
               <select id="format">
@@ -256,6 +261,13 @@
             <label class="field"><span class="label" data-i18n="mTemp">Music temperature</span><input id="music-temp" type="number" min="0.05" max="2" step="0.05" value="1"></label>
             <label class="field"><span class="label" data-i18n="mTopP">Music top-p</span><input id="music-topp" type="number" min="0.01" max="1" step="0.01" value="0.95"></label>
             <label class="field"><span class="label" data-i18n="sTemp">Score temperature</span><input id="abc-temp" type="number" min="0.05" max="2" step="0.05" value="0.7"></label>
+            <div class="field adv-master">
+              <span class="label" data-i18n="mastering">Mastering (ffmpeg, after render)</span>
+              <span class="inline wrap">
+                <label class="check"><input id="fade-out" type="checkbox" checked> <span data-i18n="fadeOut">Smart fade-out 2.5 s</span></label>
+                <label class="check"><input id="loudnorm" type="checkbox"> <span data-i18n="loudnorm">Loudness normalize (−14 LUFS)</span></label>
+              </span>
+            </div>
           </div>
           <div class="inline wrap adv-foot">
             <button type="button" class="btn btn-ghost btn-sm" id="adv-reset" data-i18n="advReset">Reset to official defaults</button>
@@ -291,6 +303,21 @@
             <div class="render-badge" id="render-badge" hidden><b id="render-pct">0%</b><small id="render-stage">…</small></div>
           </div>
           <canvas class="eq" id="eq" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="render-panel" id="render-panel" hidden aria-live="polite">
+          <div class="rp-head">
+            <b class="rp-stage" id="rp-stage">…</b>
+            <span class="rp-var mono" id="rp-var"></span>
+          </div>
+          <div class="rp-steps" id="rp-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="rp-bar"><span id="rp-fill"></span></div>
+          <div class="rp-metrics mono">
+            <span><small data-i18n="elapsed">Elapsed</small> <b id="rp-elapsed">0:00</b></span>
+            <span><small>ETA</small> <b id="rp-eta">—</b></span>
+            <span><small>RAM</small> <b id="rp-ram">—</b></span>
+            <span><small>VRAM</small> <b id="rp-vram">—</b></span>
+          </div>
         </div>
 
         <div class="now">
@@ -368,6 +395,10 @@
       <div class="tele-card"><span class="label" data-i18n="ram">System RAM</span><b id="m-ram">—</b><div class="bar"><span id="m-ram-bar"></span></div><span class="mono small" id="m-load">—</span></div>
       <div class="tele-card"><span class="label" data-i18n="drive">Google Drive</span><b id="m-drive">—</b><div class="bar"><span id="m-drive-bar"></span></div><span class="mono small" id="m-disk">—</span></div>
       <div class="tele-card"><span class="label" data-i18n="engine">Engine</span><b id="m-engine">—</b><span class="mono small" id="m-queue">—</span><span class="mono small" id="m-torch">—</span></div>
+    </div>
+    <div class="inline wrap free-row">
+      <button type="button" class="btn btn-ghost btn-sm" id="free-mem" data-i18n="freeMem">Free GPU &amp; RAM now</button>
+      <span class="hint" data-i18n="freeHint">Unloads the model when the queue is idle. Also happens by itself after 15 idle minutes.</span>
     </div>
     <div class="log">
       <div class="log-bar">
