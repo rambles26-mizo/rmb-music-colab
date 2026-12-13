@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // apply saved theme before first paint
+    try { document.documentElement.dataset.theme = localStorage.getItem("rmb.theme") || "dark"; } catch (e) {}
+  </script>
 </head>
 <body>
   <!-- ===================== CHASSIS TOP ===================== -->
@@ -18,25 +22,32 @@
       <div class="brand-badge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div>
         <div class="brand-name">RMB <span>ACE·MUSIC</span> FLASH</div>
-        <div class="brand-sub">HI-FI GENERATIVE AUDIO DECK · COMFYUI / COLAB / DRIVE</div>
+        <div class="brand-sub" data-i18n="brandSub">HI-FI GENERATIVE AUDIO DECK · COMFYUI / COLAB / DRIVE</div>
       </div>
     </div>
     <div class="status-strip">
-      <div class="led-group" title="ComfyUI online / ready">
-        <span id="led-ready" class="led led-green"></span><span class="led-label">READY</span>
+      <div class="led-group" data-i18n-title="ledReadyTip" title="ComfyUI online / ready">
+        <span id="led-ready" class="led led-green"></span><span class="led-label" data-i18n="ledReady">READY</span>
       </div>
-      <div class="led-group" title="Rendering audio">
-        <span id="led-render" class="led led-amber"></span><span class="led-label">RENDER</span>
+      <div class="led-group" data-i18n-title="ledRenderTip" title="Rendering audio / queue active">
+        <span id="led-render" class="led led-amber"></span><span class="led-label" data-i18n="ledRender">RENDER</span>
       </div>
-      <div class="led-group" title="Disconnected">
-        <span id="led-link" class="led led-red"></span><span class="led-label">LINK</span>
+      <div class="led-group" data-i18n-title="ledLinkTip" title="Disconnected">
+        <span id="led-link" class="led led-red"></span><span class="led-label" data-i18n="ledLink">LINK</span>
       </div>
-      <div class="vram lcd-mini" title="GPU memory">
+      <div class="vram lcd-mini" data-i18n-title="vramTip" title="GPU memory">
         <span id="gpu-name">GPU —</span>
         <span class="vram-bar"><span id="vram-fill"></span></span>
         <span id="vram-text">VRAM —</span>
       </div>
-      <button id="lang-btn" class="hw-btn hw-sm" type="button" aria-label="Language">TH</button>
+      <div class="util-switches">
+        <div class="mini-switch" id="lang-switch" role="radiogroup" aria-label="Language">
+          <button type="button" data-lang="th" role="radio">TH</button><button type="button" data-lang="en" role="radio">EN</button>
+        </div>
+        <button id="theme-btn" class="hw-btn hw-sm theme-btn" type="button" data-i18n-title="themeTip" title="Dark / light rack">
+          <span class="theme-ico" aria-hidden="true">☾</span><span id="theme-label">OBSIDIAN</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -45,7 +56,7 @@
     <section class="unit unit-deck" id="unit-deck">
       <div class="unit-head">
         <span class="screw"></span>
-        <h2><span class="unit-no">01</span> MASTER DECK</h2>
+        <h2><span class="unit-no">01</span> <span data-i18n="r1Title">MASTER DECK</span></h2>
         <span class="unit-tag" data-i18n="deckTag">PLAYER · SPECTRUM · TELEMETRY</span>
         <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="deck-body">▾</button>
         <span class="screw"></span>
@@ -70,40 +81,40 @@
             </div>
             <div class="lcd-row lcd-meta">
               <span>BPM <b id="meta-bpm">---</b></span>
-              <span>KEY <b id="meta-key">---</b></span>
+              <span><span data-i18n="lcdKey">KEY</span> <b id="meta-key">---</b></span>
               <span>SEED <b id="meta-seed">---</b></span>
-              <span>LEN <b id="meta-len">---</b></span>
+              <span><span data-i18n="lcdLen">LEN</span> <b id="meta-len">---</b></span>
             </div>
           </div>
           <div class="lcd lcd-spectrum">
             <canvas id="spectrum" aria-hidden="true"></canvas>
-            <div class="spectrum-label">SPECTRUM ANALYZER · 20Hz–20kHz</div>
+            <div class="spectrum-label" data-i18n="specLabel">SPECTRUM ANALYZER · 20Hz–20kHz</div>
           </div>
         </div>
 
         <div class="lcd lcd-wave">
           <canvas id="waveform" aria-label="Waveform seek bar"></canvas>
-          <div class="wave-hint" id="wave-hint">NO TAPE LOADED</div>
+          <div class="wave-hint" id="wave-hint" data-i18n="noTape">NO TAPE LOADED</div>
         </div>
 
         <div class="transport">
           <div class="transport-btns">
-            <button class="hw-btn" id="btn-prev" type="button" title="Previous">⏮<small>PREV</small></button>
-            <button class="hw-btn hw-play" id="btn-play" type="button" title="Play">▶<small>PLAY</small></button>
-            <button class="hw-btn" id="btn-pause" type="button" title="Pause">⏸<small>PAUSE</small></button>
-            <button class="hw-btn" id="btn-stop" type="button" title="Stop">⏹<small>STOP</small></button>
-            <button class="hw-btn" id="btn-next" type="button" title="Next">⏭<small>NEXT</small></button>
-            <button class="hw-btn" id="btn-loop" type="button" title="Loop mode">⟲<small id="loop-label">LOOP</small></button>
-            <a class="hw-btn" id="btn-dl" href="#" download title="Download">⤓<small>SAVE</small></a>
+            <button class="hw-btn" id="btn-prev" type="button" data-i18n-title="tPrevTip" title="Previous">⏮<small data-i18n="tPrev">PREV</small></button>
+            <button class="hw-btn hw-play" id="btn-play" type="button" data-i18n-title="tPlayTip" title="Play">▶<small data-i18n="tPlay">PLAY</small></button>
+            <button class="hw-btn" id="btn-pause" type="button" data-i18n-title="tPauseTip" title="Pause">⏸<small data-i18n="tPause">PAUSE</small></button>
+            <button class="hw-btn" id="btn-stop" type="button" data-i18n-title="tStopTip" title="Stop">⏹<small data-i18n="tStop">STOP</small></button>
+            <button class="hw-btn" id="btn-next" type="button" data-i18n-title="tNextTip" title="Next">⏭<small data-i18n="tNext">NEXT</small></button>
+            <button class="hw-btn" id="btn-loop" type="button" data-i18n-title="tLoopTip" title="Loop mode">⟲<small id="loop-label">LOOP</small></button>
+            <a class="hw-btn" id="btn-dl" href="#" download data-i18n-title="dlTip" title="Download">⤓<small data-i18n="tSave">SAVE</small></a>
           </div>
           <div class="transport-sliders">
             <label class="fader">
-              <span>VOL</span>
+              <span data-i18n="vol">VOL</span>
               <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85">
               <b id="vol-val">85</b>
             </label>
             <label class="fader">
-              <span>SPEED</span>
+              <span data-i18n="speed">SPEED</span>
               <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
               <b id="speed-val">1.00×</b>
             </label>
@@ -112,7 +123,7 @@
 
         <div class="render-meter">
           <div class="render-row">
-            <span class="render-label">RENDER</span>
+            <span class="render-label" data-i18n="ledRender">RENDER</span>
             <div class="seg-bar"><span id="render-fill"></span></div>
             <span class="render-pct" id="render-pct">IDLE</span>
           </div>
@@ -126,7 +137,7 @@
       <section class="unit unit-console" id="unit-console">
         <div class="unit-head">
           <span class="screw"></span>
-          <h2><span class="unit-no">02</span> SYNTH &amp; LYRIC CONSOLE</h2>
+          <h2><span class="unit-no">02</span> <span data-i18n="r2Title">SYNTH &amp; LYRIC CONSOLE</span></h2>
           <span class="unit-tag" data-i18n="consoleTag">MAPPED TO COMFYUI NODES</span>
           <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="console-body">▾</button>
           <span class="screw"></span>
@@ -222,7 +233,7 @@
           <!-- ---- Module A : Patch & Style ---- -->
           <div class="module">
             <div class="module-head">
-              <h3>A · PATCH &amp; STYLE</h3>
+              <h3 data-i18n="mA">A · PATCH &amp; STYLE</h3>
               <span class="node-map">→ #2 Caption · PrimitiveStringMultiline</span>
             </div>
 
@@ -245,7 +256,7 @@
                 <input id="bpm" type="number" min="30" max="300" step="1" placeholder="AUTO">
               </div>
               <div class="ctrl">
-                <label class="lbl" for="keyscale">KEY</label>
+                <label class="lbl" for="keyscale" data-i18n="keyLbl">KEY</label>
                 <select id="keyscale"></select>
               </div>
               <div class="ctrl">
@@ -281,7 +292,7 @@
             </div>
 
             <div class="lcd lcd-caption">
-              <div class="lcd-caption-head"><span>CAPTION OUT → NODE #2</span><span id="caption-count">0 / 4096</span></div>
+              <div class="lcd-caption-head"><span data-i18n="capOut">CAPTION OUT → NODE #2</span><span id="caption-count">0 / 4096</span></div>
               <div id="caption-out" class="caption-out">—</div>
             </div>
           </div>
@@ -289,7 +300,7 @@
           <!-- ---- Module B : Lyric Sequencer ---- -->
           <div class="module" id="lyric-module">
             <div class="module-head">
-              <h3>B · LYRIC SEQUENCER</h3>
+              <h3 data-i18n="mB">B · LYRIC SEQUENCER</h3>
               <span class="node-map">→ #3 Lyrics · PrimitiveStringMultiline</span>
             </div>
             <div class="tag-pills" id="tag-pills">
@@ -312,7 +323,7 @@
           <!-- ---- Module C : Engine & Render ---- -->
           <div class="module">
             <div class="module-head">
-              <h3>C · ENGINE &amp; RENDER</h3>
+              <h3 data-i18n="mC">C · ENGINE &amp; RENDER</h3>
               <span class="node-map">→ #4 Duration · #5 Seed · #10 KSampler · #13 SaveAudioAdvanced</span>
             </div>
             <div class="ctrl-grid">
@@ -344,14 +355,14 @@
             </div>
 
             <details class="drawer" id="tech-drawer">
-              <summary><span class="drawer-led"></span> TECH / K-SAMPLER</summary>
+              <summary><span class="drawer-led"></span> <span data-i18n="techTitle">TECH / K-SAMPLER</span></summary>
               <div class="drawer-body">
                 <div class="ctrl-grid">
                   <div class="ctrl ctrl-wide">
-                    <label class="lbl" for="seed">SEED → #5 SeedNode (ABC · Encoder · KSampler)</label>
+                    <label class="lbl" for="seed" data-i18n="seedLbl">SEED → #5 SeedNode (ABC · Encoder · KSampler)</label>
                     <div class="inline">
                       <input id="seed" type="number" min="0" step="1" value="42">
-                      <button type="button" class="hw-btn hw-sm" id="seed-dice" title="Randomize">🎲</button>
+                      <button type="button" class="hw-btn hw-sm" id="seed-dice" data-i18n-title="diceTip" title="Randomize">🎲</button>
                       <label class="toggle toggle-sm">
                         <input id="seed-lock" type="checkbox">
                         <span class="toggle-led"></span><b data-i18n="seedLock">LOCK</b>
@@ -360,7 +371,7 @@
                     <small class="hint" data-i18n="seedHint">Unlocked = a new random seed for every render. Locked = repeatable.</small>
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="steps">STEPS</label>
+                    <label class="lbl" for="steps" data-i18n="stepsLbl">STEPS</label>
                     <input id="steps" type="number" min="1" max="100" value="15">
                   </div>
                   <div class="ctrl">
@@ -368,11 +379,11 @@
                     <input id="cfg" type="number" min="0" max="20" step="0.1" value="1">
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="sampler">SAMPLER</label>
+                    <label class="lbl" for="sampler" data-i18n="samplerLbl">SAMPLER</label>
                     <select id="sampler"><option value="ab3">ab3</option></select>
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="scheduler">SCHEDULER</label>
+                    <label class="lbl" for="scheduler" data-i18n="schedLbl">SCHEDULER</label>
                     <select id="scheduler"><option value="simple">simple</option></select>
                   </div>
                   <div class="ctrl">
@@ -394,19 +405,19 @@
                     </select>
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="music-temp">MUSIC TEMP → #7</label>
+                    <label class="lbl" for="music-temp" data-i18n="musicTemp">MUSIC TEMP → #7</label>
                     <input id="music-temp" type="number" min="0.05" max="2" step="0.05" value="1">
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="music-topp">MUSIC TOP-P → #7</label>
+                    <label class="lbl" for="music-topp" data-i18n="musicTopP">MUSIC TOP-P → #7</label>
                     <input id="music-topp" type="number" min="0.01" max="1" step="0.01" value="0.95">
                   </div>
                   <div class="ctrl">
-                    <label class="lbl" for="abc-temp">SCORE TEMP → #6</label>
+                    <label class="lbl" for="abc-temp" data-i18n="abcTemp">SCORE TEMP → #6</label>
                     <input id="abc-temp" type="number" min="0.05" max="2" step="0.05" value="0.7">
                   </div>
                   <div class="ctrl">
-                    <span class="lbl">CHECKPOINT → #1</span>
+                    <span class="lbl" data-i18n="ckptLbl">CHECKPOINT → #1</span>
                     <div class="lcd-mini ckpt" id="ckpt-name">—</div>
                   </div>
                 </div>
@@ -417,7 +428,7 @@
             <button id="gen-btn" type="submit" class="rec-btn">
               <span class="rec-dot"></span>
               <span class="rec-text" data-i18n="generate">GENERATE TRACK</span>
-              <span class="rec-sub">REC / RENDER</span>
+              <span class="rec-sub" data-i18n="recSub">REC / RENDER</span>
             </button>
             <p id="form-error" class="form-error" role="alert" hidden></p>
           </div>
@@ -428,23 +439,27 @@
       <section class="unit unit-playlist" id="unit-playlist">
         <div class="unit-head">
           <span class="screw"></span>
-          <h2><span class="unit-no">03</span> PLAYLIST · TAPE LIBRARY</h2>
-          <span class="unit-tag">GOOGLE DRIVE / RMB_Music_Output</span>
+          <h2><span class="unit-no">03</span> <span data-i18n="r3Title">PLAYLIST · TAPE LIBRARY</span></h2>
+          <span class="unit-tag" data-i18n="r3Tag">GOOGLE DRIVE · MUSIC + SHARED MEDIA</span>
           <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="playlist-body">▾</button>
           <span class="screw"></span>
         </div>
         <div class="unit-body" id="playlist-body">
           <div class="pl-window">
-            <div class="pl-titlebar"><span>RENDER QUEUE</span><button type="button" class="pl-mini" id="btn-interrupt" data-i18n="stopRender">STOP RENDER</button></div>
+            <div class="pl-titlebar"><span data-i18n="queueTitle">RENDER QUEUE</span><button type="button" class="pl-mini" id="btn-interrupt" data-i18n="stopRender">STOP RENDER</button></div>
             <ul id="queue-list" class="queue-list"></ul>
           </div>
 
-          <div class="pl-window">
+          <div class="mini-switch tab-switch" id="lib-tabs" role="tablist">
+            <button type="button" data-tab="music" class="on" role="tab" data-i18n="tabMusic">MUSIC OUTPUT</button><button type="button" data-tab="shared" role="tab" data-i18n="tabShared">SHARED DRIVE MEDIA</button>
+          </div>
+
+          <div class="pl-window" id="tab-music">
             <div class="pl-titlebar">
-              <span>PLAYLIST EDITOR</span>
+              <span data-i18n="plTitle">PLAYLIST EDITOR</span>
               <span class="pl-tools">
-                <input id="pl-search" type="search" placeholder="SEARCH" aria-label="Search">
-                <button type="button" class="pl-mini" id="pl-refresh">REFRESH</button>
+                <input id="pl-search" type="search" placeholder="SEARCH" data-i18n-ph="searchPh" aria-label="Search">
+                <button type="button" class="pl-mini" id="pl-refresh" data-i18n="refresh">REFRESH</button>
               </span>
             </div>
             <ol id="playlist" class="playlist"></ol>
@@ -454,9 +469,98 @@
             </div>
             <div class="pl-path" id="pl-path"></div>
           </div>
+
+          <div class="pl-window" id="tab-shared" hidden>
+            <div class="pl-titlebar">
+              <span data-i18n="mediaTitle">MEDIA BROWSER</span>
+              <span class="pl-tools">
+                <select id="media-filter" aria-label="Filter">
+                  <option value="all" data-i18n="fAll">ALL</option>
+                  <option value="audio" data-i18n="fAudio">AUDIO</option>
+                  <option value="video" data-i18n="fVideo">VIDEO</option>
+                  <option value="image" data-i18n="fImage">IMAGES</option>
+                </select>
+                <button type="button" class="pl-mini" id="media-refresh" data-i18n="refresh">REFRESH</button>
+              </span>
+            </div>
+            <div class="media-preview" id="media-preview" hidden>
+              <div class="media-stage" id="media-stage"></div>
+              <div class="media-cap"><span id="media-cap-name">—</span><a id="media-cap-dl" class="pl-mini" href="#" download data-i18n="download">DOWNLOAD</a><button type="button" class="pl-mini" id="media-close" data-i18n="close">CLOSE</button></div>
+            </div>
+            <ul id="media-list" class="media-list"></ul>
+            <div class="pl-footer"><span id="media-count">0</span><span id="media-roots"></span></div>
+          </div>
         </div>
       </section>
     </div>
+
+    <!-- ===================== RACK 4 : SYSTEM MONITOR & LIVE LOG ===================== -->
+    <section class="unit unit-monitor" id="unit-monitor">
+      <div class="unit-head">
+        <span class="screw"></span>
+        <h2><span class="unit-no">04</span> <span data-i18n="r4Title">SYSTEM MONITOR · LIVE LOG</span></h2>
+        <span class="unit-tag" data-i18n="r4Tag">GPU · RAM · DRIVE · COMFYUI EVENTS</span>
+        <button class="hw-btn hw-sm" id="log-dock" type="button" data-i18n="dock" data-i18n-title="dockTip" title="Dock the log to the bottom of the screen">DOCK</button>
+        <button class="collapse-btn" type="button" aria-expanded="true" aria-controls="monitor-body">▾</button>
+        <span class="screw"></span>
+      </div>
+      <div class="unit-body" id="monitor-body">
+        <div class="dash">
+          <div class="lcd dash-cell dash-status">
+            <div class="dash-lbl" data-i18n="dStatus">STATUS</div>
+            <div class="dash-leds">
+              <span class="dash-led"><span id="d-led-ready" class="led led-green"></span><b data-i18n="dReady">CONNECTED &amp; READY</b></span>
+              <span class="dash-led"><span id="d-led-render" class="led led-amber"></span><b data-i18n="dRender">RENDERING / QUEUE</b></span>
+              <span class="dash-led"><span id="d-led-link" class="led led-red"></span><b data-i18n="dLink">DISCONNECTED</b></span>
+            </div>
+            <div class="dash-sub" id="d-status-text">—</div>
+          </div>
+          <div class="lcd dash-cell">
+            <div class="dash-lbl">GPU</div>
+            <div class="dash-val" id="d-gpu">—</div>
+            <div class="meter"><span id="d-vram-fill"></span></div>
+            <div class="dash-sub"><span data-i18n="dVram">VRAM</span> <b id="d-vram">—</b></div>
+          </div>
+          <div class="lcd dash-cell">
+            <div class="dash-lbl" data-i18n="dRam">SYSTEM RAM</div>
+            <div class="dash-val" id="d-ram">—</div>
+            <div class="meter"><span id="d-ram-fill"></span></div>
+            <div class="dash-sub"><span data-i18n="dLoad">CPU LOAD</span> <b id="d-load">—</b></div>
+          </div>
+          <div class="lcd dash-cell">
+            <div class="dash-lbl" data-i18n="dDrive">GOOGLE DRIVE</div>
+            <div class="dash-val" id="d-drive">—</div>
+            <div class="meter"><span id="d-drive-fill"></span></div>
+            <div class="dash-sub"><span data-i18n="dDisk">COLAB DISK FREE</span> <b id="d-disk">—</b></div>
+          </div>
+          <div class="lcd dash-cell">
+            <div class="dash-lbl" data-i18n="dEngine">ENGINE</div>
+            <div class="dash-val" id="d-comfy">—</div>
+            <div class="dash-sub"><span data-i18n="dQueue">QUEUE</span> <b id="d-queue">—</b></div>
+            <div class="dash-sub"><span>PyTorch</span> <b id="d-torch">—</b></div>
+          </div>
+        </div>
+
+        <div class="terminal" id="terminal">
+          <div class="term-bar">
+            <span class="term-title"><span class="led led-green on pulse" id="term-led"></span> <span data-i18n="logTitle">LIVE SYSTEM LOG</span></span>
+            <span class="term-tools">
+              <select id="log-filter" aria-label="Filter">
+                <option value="all" data-i18n="lAll">ALL</option>
+                <option value="studio" data-i18n="lStudio">STUDIO</option>
+                <option value="comfy" data-i18n="lComfy">COMFYUI</option>
+                <option value="ws" data-i18n="lWs">EVENTS</option>
+                <option value="error" data-i18n="lErr">ERRORS</option>
+              </select>
+              <label class="toggle toggle-sm"><input id="log-autoscroll" type="checkbox" checked><span class="toggle-led"></span><b data-i18n="autoScroll">AUTO-SCROLL</b></label>
+              <button type="button" class="pl-mini" id="log-copy" data-i18n="copyLog">COPY LOG</button>
+              <button type="button" class="pl-mini" id="log-clear" data-i18n="clearLog">CLEAR</button>
+            </span>
+          </div>
+          <pre class="term-screen" id="log-screen" aria-live="off"></pre>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast" role="status" hidden></div>

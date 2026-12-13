@@ -15,6 +15,28 @@
   // ================================================================== i18n
   const I18N = {
     en: {
+      brandSub: "HI-FI GENERATIVE AUDIO DECK · COMFYUI / COLAB / DRIVE", ledReady: "READY", ledRender: "RENDER", ledLink: "LINK",
+      ledReadyTip: "Green: ComfyUI connected and ready", ledRenderTip: "Amber: rendering audio / queue active", ledLinkTip: "Red: disconnected",
+      vramTip: "GPU memory in use", themeTip: "Switch obsidian dark / brushed silver light rack", themeDark: "OBSIDIAN", themeLight: "SILVER",
+      r1Title: "MASTER DECK", r2Title: "SYNTH & LYRIC CONSOLE", r3Title: "PLAYLIST · TAPE LIBRARY", r3Tag: "GOOGLE DRIVE · MUSIC + SHARED MEDIA",
+      r4Title: "SYSTEM MONITOR · LIVE LOG", r4Tag: "GPU · RAM · DRIVE · COMFYUI EVENTS",
+      mA: "A · PATCH & STYLE", mB: "B · LYRIC SEQUENCER", mC: "C · ENGINE & RENDER", lcdKey: "KEY", lcdLen: "LEN",
+      specLabel: "SPECTRUM ANALYZER · 20Hz–20kHz", noTape: "NO TAPE LOADED", tPrev: "PREV", tPlay: "PLAY", tPause: "PAUSE", tStop: "STOP",
+      tNext: "NEXT", tSave: "SAVE", tPrevTip: "Previous track", tPlayTip: "Play", tPauseTip: "Pause / resume", tStopTip: "Stop", tNextTip: "Next track",
+      tLoopTip: "Loop: off → all → one", dlTip: "Download this track", vol: "VOL", speed: "SPEED", capOut: "CAPTION OUT → NODE #2",
+      techTitle: "TECH / K-SAMPLER", recSub: "REC / RENDER", ckptLbl: "CHECKPOINT → #1", seedLbl: "SEED → #5 SeedNode (ABC · Encoder · KSampler)",
+      diceTip: "Random seed", musicTemp: "MUSIC TEMP → #7", musicTopP: "MUSIC TOP-P → #7", abcTemp: "SCORE TEMP → #6", stepsLbl: "STEPS",
+      samplerLbl: "SAMPLER", schedLbl: "SCHEDULER", keyLbl: "KEY", queueTitle: "RENDER QUEUE", tabMusic: "MUSIC OUTPUT", tabShared: "SHARED DRIVE MEDIA",
+      plTitle: "PLAYLIST EDITOR", searchPh: "SEARCH", refresh: "REFRESH", mediaTitle: "MEDIA BROWSER", fAll: "ALL", fAudio: "AUDIO", fVideo: "VIDEO",
+      fImage: "IMAGES", download: "DOWNLOAD", close: "CLOSE", dock: "DOCK", undock: "UNDOCK", dockTip: "Dock the log to the bottom of the screen",
+      dStatus: "STATUS", dReady: "CONNECTED & READY", dRender: "RENDERING / QUEUE", dLink: "DISCONNECTED", dVram: "VRAM", dRam: "SYSTEM RAM",
+      dLoad: "CPU LOAD", dDrive: "GOOGLE DRIVE", dDisk: "COLAB DISK FREE", dEngine: "ENGINE", dQueue: "QUEUE", logTitle: "LIVE SYSTEM LOG",
+      lAll: "ALL", lStudio: "STUDIO", lComfy: "COMFYUI", lWs: "EVENTS", lErr: "ERRORS", autoScroll: "AUTO-SCROLL", copyLog: "COPY LOG", clearLog: "CLEAR",
+      tracks: "TRACKS", files: "FILES", free: "free", used: "used", running: "running", pending: "pending", copied: "LOG COPIED",
+      sendVideo: "Send to Video Studio", sentVideo: "SENT TO VIDEO STUDIO", converted: "converted to WAV", mediaEmpty: "NO MEDIA FOUND",
+      playTip: "Play", dlTip2: "Download", patchTip: "Load patch into console", delTip: "Delete (moves to .trash)",
+      stOnline: "ComfyUI online", stOffline: "ComfyUI unreachable", stWsDown: "live events disconnected", logConnected: "log stream connected",
+      marqueeIdle: "*** ACE MUSIC FLASH DECK *** LOAD A TRACK FROM THE TAPE LIBRARY ***",
       composerMap: "IDEA → #2 Caption · #3 Lyrics · BPM · KEY · #4 Duration", gmKey: "GOOGLE AI STUDIO API KEY (stored only in this browser)",
       getKey: "GET KEY", gmModeLbl: "MODE", gmModeIdea: "A · IDEA → FULL TRACK", gmModePolish: "B · POLISH LYRICS",
       gmIdeaLbl: "SONG CONCEPT (Thai or English)", gmIdeaPh: "e.g. heartbreak rock song, heavy groove, clean vocals, no screaming",
@@ -51,6 +73,28 @@
       noCkpt: "CHECKPOINT MISSING", idle: "IDLE", ready: "READY",
     },
     th: {
+      brandSub: "เครื่องสร้างเพลงไฮไฟ · COMFYUI / COLAB / DRIVE", ledReady: "พร้อม", ledRender: "เรนเดอร์", ledLink: "หลุด",
+      ledReadyTip: "เขียว: เชื่อม ComfyUI แล้ว พร้อมใช้งาน", ledRenderTip: "เหลือง: กำลังเรนเดอร์ / มีงานในคิว", ledLinkTip: "แดง: การเชื่อมต่อหลุด",
+      vramTip: "หน่วยความจำ GPU ที่ใช้อยู่", themeTip: "สลับธีมมืด Obsidian / สว่าง Silver", themeDark: "มืด", themeLight: "สว่าง",
+      r1Title: "เครื่องเล่นหลัก", r2Title: "คอนโซลซินธ์และเนื้อเพลง", r3Title: "เพลย์ลิสต์ · คลังเทป", r3Tag: "GOOGLE DRIVE · เพลง + สื่อที่ใช้ร่วมกัน",
+      r4Title: "มอนิเตอร์ระบบ · LOG สด", r4Tag: "GPU · RAM · DRIVE · เหตุการณ์ COMFYUI",
+      mA: "A · แพตช์และสไตล์", mB: "B · ซีเควนเซอร์เนื้อเพลง", mC: "C · เอนจินและเรนเดอร์", lcdKey: "คีย์", lcdLen: "ยาว",
+      specLabel: "สเปกตรัม · 20Hz–20kHz", noTape: "ยังไม่ได้ใส่เทป", tPrev: "ก่อนหน้า", tPlay: "เล่น", tPause: "พัก", tStop: "หยุด",
+      tNext: "ถัดไป", tSave: "บันทึก", tPrevTip: "เพลงก่อนหน้า", tPlayTip: "เล่น", tPauseTip: "พัก / เล่นต่อ", tStopTip: "หยุด", tNextTip: "เพลงถัดไป",
+      tLoopTip: "วนซ้ำ: ปิด → ทั้งหมด → เพลงเดียว", dlTip: "ดาวน์โหลดเพลงนี้", vol: "เสียง", speed: "ความเร็ว", capOut: "CAPTION ที่ส่ง → โหนด #2",
+      techTitle: "เทคนิค / K-SAMPLER", recSub: "อัด / เรนเดอร์", ckptLbl: "โมเดล → #1", seedLbl: "SEED → #5 SeedNode (ABC · Encoder · KSampler)",
+      diceTip: "สุ่ม seed", musicTemp: "ความหลากหลายทำนอง → #7", musicTopP: "TOP-P ทำนอง → #7", abcTemp: "ความหลากหลายโน้ต → #6", stepsLbl: "สเต็ป",
+      samplerLbl: "แซมเพลอร์", schedLbl: "สเกดูลเลอร์", keyLbl: "คีย์", queueTitle: "คิวเรนเดอร์", tabMusic: "เพลงที่สร้าง", tabShared: "สื่อบน DRIVE ร่วม",
+      plTitle: "เพลย์ลิสต์", searchPh: "ค้นหา", refresh: "รีเฟรช", mediaTitle: "เบราว์เซอร์สื่อ", fAll: "ทั้งหมด", fAudio: "เสียง", fVideo: "วิดีโอ",
+      fImage: "ภาพ", download: "ดาวน์โหลด", close: "ปิด", dock: "ปักล่าง", undock: "เลิกปัก", dockTip: "ปัก log ไว้ด้านล่างจอ",
+      dStatus: "สถานะ", dReady: "เชื่อมต่อแล้ว พร้อม", dRender: "กำลังเรนเดอร์ / มีคิว", dLink: "การเชื่อมต่อหลุด", dVram: "VRAM", dRam: "RAM ระบบ",
+      dLoad: "โหลด CPU", dDrive: "GOOGLE DRIVE", dDisk: "ดิสก์ COLAB ว่าง", dEngine: "เอนจิน", dQueue: "คิว", logTitle: "LOG ระบบแบบสด",
+      lAll: "ทั้งหมด", lStudio: "สตูดิโอ", lComfy: "COMFYUI", lWs: "เหตุการณ์", lErr: "ข้อผิดพลาด", autoScroll: "เลื่อนอัตโนมัติ", copyLog: "คัดลอก LOG", clearLog: "ล้าง",
+      tracks: "เพลง", files: "ไฟล์", free: "ว่าง", used: "ใช้", running: "กำลังทำ", pending: "รอ", copied: "คัดลอก LOG แล้ว",
+      sendVideo: "ส่งไป Video Studio", sentVideo: "ส่งไป VIDEO STUDIO แล้ว", converted: "แปลงเป็น WAV", mediaEmpty: "ไม่พบไฟล์สื่อ",
+      playTip: "เล่น", dlTip2: "ดาวน์โหลด", patchTip: "โหลดค่ากลับเข้าคอนโซล", delTip: "ลบ (ย้ายไป .trash)",
+      stOnline: "ComfyUI ออนไลน์", stOffline: "ติดต่อ ComfyUI ไม่ได้", stWsDown: "เหตุการณ์สดหลุด", logConnected: "เชื่อม log สดแล้ว",
+      marqueeIdle: "*** ACE MUSIC FLASH DECK *** เลือกเพลงจากคลังเทปเพื่อเล่น ***",
       composerMap: "ไอเดีย → #2 Caption · #3 เนื้อเพลง · BPM · คีย์ · #4 ความยาว", gmKey: "GOOGLE AI STUDIO API KEY (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น)",
       getKey: "ขอคีย์", gmModeLbl: "โหมด", gmModeIdea: "A · ไอเดีย → เพลงเต็ม", gmModePolish: "B · ขัดเกลาเนื้อเพลง",
       gmIdeaLbl: "ไอเดียเพลง (ไทยหรืออังกฤษ)", gmIdeaPh: "เช่น เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก",
@@ -93,7 +137,9 @@
     document.documentElement.lang = lang;
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-    $("#lang-btn").textContent = lang === "th" ? "EN" : "TH";
+    $$("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    $$("#lang-switch button").forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    try { renderPresets(); renderTheme(); renderDock(); renderMedia(); updateNowPlaying(); renderMonitor(); } catch { /* not initialised yet */ }
     try { $("#gm-run-label").textContent = t(gmMode === "polish" ? "gmPolish" : "gmCompose"); } catch { /* composer not initialised yet */ }
     renderQueue(); renderPlaylist(); updateLeds();
   }
@@ -134,15 +180,15 @@
   const VOICE_TEXT = { male: "male lead vocal", female: "female lead vocal", duet: "male and female duet vocals" };
 
   const PRESETS = [
-    { name: "Thai Pop-Rock", sub: "128 BPM · E MAJOR", style: "Thai pop-rock anthem, driving overdriven electric guitars, punchy live drums, melodic bass, bright piano layers, big sing-along chorus, polished modern radio mix",
+    { name: "Thai Pop-Rock", th: "ป็อปร็อกไทย", sub: "128 BPM · E MAJOR", subTh: "128 BPM · อี เมเจอร์ · ร้องชาย", style: "Thai pop-rock anthem, driving overdriven electric guitars, punchy live drums, melodic bass, bright piano layers, big sing-along chorus, polished modern radio mix",
       bpm: 128, key: "E major", meter: "4/4", voice: "male", lang: "th", mode: "vocal" },
-    { name: "Anime Rock Ballad", sub: "84 BPM · D MAJOR", style: "Emotional anime rock ballad, clean arpeggiated guitars into soaring distorted guitars, piano, string swells, powerful drums in the final chorus, cinematic build, glossy J-rock production",
+    { name: "Anime Rock Ballad", th: "ร็อกบัลลาดอนิเมะ", sub: "84 BPM · D MAJOR", subTh: "84 BPM · ดี เมเจอร์ · ร้องหญิง", style: "Emotional anime rock ballad, clean arpeggiated guitars into soaring distorted guitars, piano, string swells, powerful drums in the final chorus, cinematic build, glossy J-rock production",
       bpm: 84, key: "D major", meter: "4/4", voice: "female", lang: "ja", mode: "vocal" },
-    { name: "1990s EDM 140 BPM", sub: "140 BPM · A MINOR", style: "1990s Eurodance / trance EDM, four-on-the-floor kick, offbeat bass, supersaw stabs, rave piano chords, uplifting breakdown and drop, vintage Roland synths, club mix",
+    { name: "1990s EDM 140 BPM", th: "EDM ยุค 90 140 BPM", sub: "140 BPM · A MINOR", subTh: "140 BPM · เอ ไมเนอร์ · แดนซ์", style: "1990s Eurodance / trance EDM, four-on-the-floor kick, offbeat bass, supersaw stabs, rave piano chords, uplifting breakdown and drop, vintage Roland synths, club mix",
       bpm: 140, key: "A minor", meter: "4/4", voice: "female", lang: "en", mode: "vocal" },
-    { name: "Japanese Anime BGM", sub: "100 BPM · G MAJOR", style: "Japanese anime slice-of-life background music, light orchestral strings, glockenspiel, acoustic guitar, flute melody, gentle pizzicato, warm and nostalgic",
+    { name: "Japanese Anime BGM", th: "BGM อนิเมะญี่ปุ่น", sub: "100 BPM · G MAJOR", subTh: "100 BPM · จี เมเจอร์ · บรรเลง", style: "Japanese anime slice-of-life background music, light orchestral strings, glockenspiel, acoustic guitar, flute melody, gentle pizzicato, warm and nostalgic",
       bpm: 100, key: "G major", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
-    { name: "Lo-Fi Chill", sub: "78 BPM · F MAJOR", style: "Lo-fi chill hip hop beat, dusty swung drums, mellow Rhodes jazz chords, warm upright bass, vinyl crackle, tape saturation, relaxing study vibe",
+    { name: "Lo-Fi Chill", th: "โลไฟชิล", sub: "78 BPM · F MAJOR", subTh: "78 BPM · เอฟ เมเจอร์ · บรรเลง", style: "Lo-fi chill hip hop beat, dusty swung drums, mellow Rhodes jazz chords, warm upright bass, vinyl crackle, tape saturation, relaxing study vibe",
       bpm: 78, key: "F major", meter: "4/4", voice: "", lang: "", mode: "instrumental" },
   ];
 
@@ -157,13 +203,19 @@
   const S = {
     health: null, stats: null, wsOk: false, jobs: [], library: [], progress: {}, current: null,
     playIndex: -1, loop: "off", filter: "", selected: null, peaks: new Map(), vocal: "vocal", variations: 1,
+    sentVideo: new Set(), media: [], mediaRoots: {}, mediaLoaded: false, mediaSel: null, theme: "dark",
   };
 
   // ================================================================== console: build controls
   $("#keyscale").innerHTML = `<option value="">AUTO</option>` +
     KEYS.flatMap((k) => [`<option value="${k} major">${k} MAJOR</option>`, `<option value="${k} minor">${k} MINOR</option>`]).join("");
   $("#language").innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
-  $("#preset-bank").innerHTML = PRESETS.map((p, i) => `<button type="button" class="preset" data-preset="${i}">${esc(p.name)}<small>${esc(p.sub)}</small></button>`).join("");
+  function renderPresets() {
+    const active = $("#preset-bank .preset.active");
+    const idx = active ? active.dataset.preset : null;
+    $("#preset-bank").innerHTML = PRESETS.map((p, i) => `<button type="button" class="preset${String(i) === idx ? " active" : ""}" data-preset="${i}" title="${esc(p.style)}">${esc(lang === "th" ? p.th : p.name)}<small>${esc(lang === "th" ? p.subTh : p.sub)}</small></button>`).join("");
+  }
+  renderPresets();
 
   function setSegmented(groupSel, value) {
     $$(`${groupSel} .seg`).forEach((b) => { const on = b.dataset.value === String(value); b.classList.toggle("active", on); b.setAttribute("aria-checked", on); });
@@ -665,6 +717,7 @@
   }
   function onWs(type, d) {
     const pid = d.prompt_id;
+    wsToLog(type, d);
     switch (type) {
       case "execution_start": S.progress[pid] = { stage: "stage_load" }; markJob(pid, "running"); break;
       case "executing":
@@ -703,6 +756,7 @@
       $("#vram-text").textContent = `${(used / 2 ** 30).toFixed(1)}/${(dev.vram_total / 2 ** 30).toFixed(1)} GB`;
       $("#vram-fill").style.width = `${Math.min(100, (used / dev.vram_total) * 100)}%`;
     }
+    renderMonitor();
     updateLeds();
     setTimeout(pollStats, 5000);
   }
@@ -725,6 +779,14 @@
     let title = online ? t("ready") : t("offline");
     if (h && h.checkpoint_found === false) { title = t("noCkpt"); ready.className = "led led-green"; render.className = "led led-amber on blink"; }
     ready.parentElement.title = title;
+    const dr = $("#d-led-ready"), dre = $("#d-led-render"), dl = $("#d-led-link");
+    if (dr) {
+      dr.className = ready.className.replace(" pulse", " blink-slow");
+      dre.className = render.className; dl.className = link.className;
+      const q = S.jobs.filter((j) => j.status === "queued").length;
+      $("#d-status-text").textContent = [online ? t("stOnline") : t("stOffline"), !S.wsOk && online ? t("stWsDown") : "",
+        rendering ? t("ledRender") : "", q ? `${q} ${t("pending")}` : ""].filter(Boolean).join(" · ");
+    }
     if (h && !h.comfy && h.error) link.parentElement.title = h.error;
     renderMeter();
   }
@@ -752,14 +814,15 @@
         <span class="pl-name" title="${esc(tr.name)}">${esc(tr.title)}<small>${esc(tr.name)} · ${esc(tags)}</small></span>
         <span class="pl-time">${esc(len)}</span>
         <span class="pl-acts">
-          <button type="button" data-act="play" title="Play">▶</button>
-          <a href="${esc(tr.url)}?download=true" download="${esc(tr.name)}" title="Download">⤓</a>
-          <button type="button" data-act="patch" title="Load patch">⎘</button>
-          <button type="button" data-act="del" class="del" title="Delete">✕</button>
+          <button type="button" data-act="play" title="${esc(t("playTip"))}">▶</button>
+          <a href="${esc(tr.url)}?download=true" download="${esc(tr.name)}" title="${esc(t("dlTip2"))}">⤓</a>
+          <button type="button" data-act="patch" title="${esc(t("patchTip"))}">⎘</button>
+          <button type="button" data-act="video" class="vid${S.sentVideo.has(tr.name) ? " sent" : ""}" title="${esc(t("sendVideo"))}">🎬</button>
+          <button type="button" data-act="del" class="del" title="${esc(t("delTip"))}">✕</button>
         </span></li>`;
     }).join("");
     const total = S.library.reduce((a, tr) => a + (tr.duration_sec || 0), 0);
-    $("#pl-count").textContent = `${S.library.length} TRACKS`;
+    $("#pl-count").textContent = `${S.library.length} ${t("tracks")}`;
     $("#pl-total").textContent = shortTime(total);
   }
   $("#playlist").addEventListener("click", async (e) => {
@@ -769,6 +832,15 @@
     if (e.target.closest("a")) return;
     if (act === "play") { playIndex(i); return; }
     if (act === "patch") { loadPatch(tr); return; }
+    if (act === "video") {
+      const b = e.target.closest("[data-act]"); b.disabled = true;
+      try {
+        const r = await api(`/api/library/${encodeURIComponent(tr.name)}/send-to-video`, { method: "POST" });
+        S.sentVideo.add(tr.name); toast(`${t("sentVideo")} · ${r.name}${r.converted ? ` (${t("converted")})` : ""}`);
+        renderPlaylist(); if (S.mediaLoaded) loadMedia();
+      } catch (ex) { toast(ex.message, true); } finally { b.disabled = false; }
+      return;
+    }
     if (act === "del") {
       if (!window.confirm(t("confirmDelete"))) return;
       try {
@@ -822,7 +894,7 @@
   function updateNowPlaying() {
     const tr = S.current;
     if (!tr) {
-      $("#marquee-text").textContent = "*** ACE MUSIC FLASH DECK *** LOAD A TRACK FROM THE TAPE LIBRARY ***";
+      $("#marquee-text").textContent = t("marqueeIdle");
       ["#meta-bpm", "#meta-key", "#meta-seed", "#meta-len"].forEach((s) => { $(s).textContent = "---"; });
       $("#lcd-format").textContent = "---"; $("#lcd-index").textContent = `--/${pad(S.library.length)}`;
       $("#time-cur").textContent = "00:00"; $("#time-dur").textContent = "00:00"; $("#wave-hint").hidden = false;
@@ -988,20 +1060,207 @@
     const key = `rmb.collapsed.${unit.id}`;
     if (localStorage.getItem(key) === "1") { unit.classList.add("collapsed"); btn.setAttribute("aria-expanded", "false"); }
     $(".unit-head", unit).addEventListener("click", (e) => {
-      if (e.target.closest("button") !== btn && !window.matchMedia("(max-width: 700px)").matches) return;
+      const hit = e.target.closest("button");
+      if (hit && hit !== btn) return;
+      if (hit !== btn && !window.matchMedia("(max-width: 700px)").matches) return;
       const c = unit.classList.toggle("collapsed");
       btn.setAttribute("aria-expanded", String(!c)); localStorage.setItem(key, c ? "1" : "0");
       if (!c) setTimeout(drawWave, 30);
     });
   });
 
+
+  // ================================================================== theme / dock
+  function renderTheme() {
+    document.documentElement.dataset.theme = S.theme;
+    $("#theme-label").textContent = t(S.theme === "dark" ? "themeDark" : "themeLight");
+    $(".theme-ico").textContent = S.theme === "dark" ? "☾" : "☀";
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = S.theme === "dark" ? "#0B0E14" : "#E5E7EB";
+  }
+  let docked = localStorage.getItem("rmb.logDocked") === "1";
+  function renderDock() {
+    $("#unit-monitor").classList.toggle("docked", docked);
+    document.body.classList.toggle("log-docked", docked);
+    $("#log-dock").textContent = t(docked ? "undock" : "dock");
+  }
+  $("#log-dock").addEventListener("click", () => { docked = !docked; localStorage.setItem("rmb.logDocked", docked ? "1" : "0"); $("#unit-monitor").classList.remove("collapsed"); renderDock(); scrollLog(true); });
+
+  // ================================================================== system monitor
+  const gb = (b) => (b / 2 ** 30).toFixed(1);
+  function setMeter(id, frac) {
+    const el = $(id); if (!el) return;
+    el.style.width = `${Math.max(0, Math.min(100, frac * 100))}%`;
+    el.parentElement.classList.toggle("warn", frac > 0.75 && frac <= 0.9);
+    el.parentElement.classList.toggle("crit", frac > 0.9);
+  }
+  function renderMonitor() {
+    const st = S.stats; if (!st || !$("#d-gpu")) return;
+    const dev = st.devices && st.devices[0];
+    if (dev && dev.vram_total) {
+      const used = dev.vram_total - (dev.vram_free || 0);
+      $("#d-gpu").textContent = (dev.name || "GPU").replace(/^cuda:\d+\s*/, "").replace(/\s*:\s*\w+$/, "");
+      $("#d-vram").textContent = `${gb(used)} / ${gb(dev.vram_total)} GB`;
+      setMeter("#d-vram-fill", used / dev.vram_total);
+    } else { $("#d-gpu").textContent = st.comfy ? "CPU" : "—"; $("#d-vram").textContent = "—"; setMeter("#d-vram-fill", 0); }
+    if (st.ram && st.ram.total) {
+      const used = st.ram.total - st.ram.free;
+      $("#d-ram").textContent = `${gb(used)} / ${gb(st.ram.total)} GB`;
+      setMeter("#d-ram-fill", used / st.ram.total);
+    }
+    $("#d-load").textContent = st.load ? st.load.map((x) => x.toFixed(2)).join(" ") : "—";
+    if (st.drive && st.drive.total) {
+      $("#d-drive").textContent = `${gb(st.drive.free)} GB ${t("free")}`;
+      $("#d-drive").title = st.drive.path;
+      setMeter("#d-drive-fill", st.drive.used / st.drive.total);
+    } else { $("#d-drive").textContent = "—"; setMeter("#d-drive-fill", 0); }
+    $("#d-disk").textContent = st.disk ? `${gb(st.disk.free)} GB` : "—";
+    const sys = st.system || {};
+    $("#d-comfy").textContent = st.comfy ? `ComfyUI ${sys.comfyui_version || ""}`.trim() : t("stOffline");
+    $("#d-torch").textContent = sys.pytorch_version || "—";
+    const q = st.queue || {};
+    $("#d-queue").textContent = `${q.running || 0} ${t("running")} · ${q.pending || 0} ${t("pending")}`;
+  }
+
+  // ================================================================== live log
+  const LOG_MAX = 2500;
+  const logLines = [];
+  let logFilter = "all", logES = null;
+  const screen = $("#log-screen");
+  const hhmmss = (ts) => { const d = new Date(ts * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+  function lineVisible(l) { return logFilter === "all" || (logFilter === "error" ? l.level === "error" : l.src === logFilter); }
+  function lineHtml(l) {
+    return `<span class="ln l-${esc(l.level)}"><span class="ts">${hhmmss(l.t)}</span> <span class="src s-${esc(l.src)}">[${esc(l.src.toUpperCase())}]</span> ${esc(l.msg)}</span>`;
+  }
+  function scrollLog(force) { if (force || $("#log-autoscroll").checked) screen.scrollTop = screen.scrollHeight; }
+  let pendingHtml = "", flushQueued = false;
+  function addLog(l) {
+    logLines.push(l);
+    if (logLines.length > LOG_MAX) { logLines.splice(0, logLines.length - LOG_MAX); renderLogFilter(); return; }
+    if (!lineVisible(l)) return;
+    pendingHtml += lineHtml(l);
+    if (!flushQueued) {
+      flushQueued = true;
+      requestAnimationFrame(() => {
+        screen.insertAdjacentHTML("beforeend", pendingHtml); pendingHtml = ""; flushQueued = false;
+        while (screen.childElementCount > LOG_MAX) screen.firstElementChild.remove();
+        scrollLog();
+      });
+    }
+  }
+  function renderLogFilter() { screen.innerHTML = logLines.filter(lineVisible).map(lineHtml).join(""); scrollLog(true); }
+  function localLog(src, level, msg) { addLog({ t: Date.now() / 1000, src, level, msg }); }
+  $("#log-filter").addEventListener("change", (e) => { logFilter = e.target.value; renderLogFilter(); });
+  $("#log-clear").addEventListener("click", () => { logLines.length = 0; screen.innerHTML = ""; });
+  $("#log-copy").addEventListener("click", async () => {
+    const text = logLines.filter(lineVisible).map((l) => `${hhmmss(l.t)} [${l.src.toUpperCase()}] ${l.msg}`).join("\n");
+    try { await navigator.clipboard.writeText(text); toast(t("copied")); }
+    catch {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast(t("copied")); } catch { toast("Copy failed", true); } ta.remove();
+    }
+  });
+  screen.addEventListener("scroll", () => {
+    const atBottom = screen.scrollHeight - screen.scrollTop - screen.clientHeight < 30;
+    if (!atBottom && $("#log-autoscroll").checked && screen.matches(":hover")) $("#log-autoscroll").checked = false;
+  });
+  function connectLog() {
+    if (!window.EventSource) { localLog("studio", "warning", "EventSource not supported by this browser"); return; }
+    try { if (logES) logES.close(); } catch { /* ignore */ }
+    let first = true;
+    logES = new EventSource("/api/logs/stream?backlog=400");
+    logES.onopen = () => { $("#term-led").className = "led led-green on pulse"; if (first) { localLog("studio", "info", t("logConnected")); first = false; } };
+    logES.onmessage = (ev) => { try { addLog(JSON.parse(ev.data)); } catch { /* ignore */ } };
+    logES.onerror = () => { $("#term-led").className = "led led-red on blink"; };
+  }
+
+  const NODE_NAMES = { "1": "CheckpointLoaderSimple", "2": "Caption", "3": "Lyrics", "4": "Duration", "5": "SeedNode", "6": "AceMusicFlashGenerateABC",
+    "7": "TextEncodeAceMusicFlash", "8": "EmptyAceMusicFlashLatentAudio", "9": "ConditioningZeroOut", "10": "KSampler", "11": "VAEDecodeAudio", "13": "SaveAudioAdvanced" };
+  const lastPct = {};
+  function wsToLog(type, d) {
+    const id = d.prompt_id ? String(d.prompt_id).slice(0, 8) : "";
+    switch (type) {
+      case "execution_start": localLog("ws", "info", `▶ ${id} execution_start`); break;
+      case "execution_cached": if (d.nodes && d.nodes.length) localLog("ws", "info", `${id} cached nodes: ${d.nodes.join(", ")}`); break;
+      case "executing":
+        if (d.node != null) localLog("ws", "info", `${id} executing node #${d.node} ${NODE_NAMES[String(d.node)] || ""}`);
+        break;
+      case "progress": {
+        if (!d.max) break;
+        const key = `${d.prompt_id}:${d.node}`, pct = Math.floor((d.value / d.max) * 10);
+        if (d.value === d.max || lastPct[key] === undefined || pct > lastPct[key] || d.max <= 50) {
+          lastPct[key] = pct;
+          localLog("ws", "info", `${id} node #${d.node} ${NODE_NAMES[String(d.node)] || ""} step ${d.value}/${d.max}`);
+        }
+        break;
+      }
+      case "executed": if (d.node) localLog("ws", "info", `${id} executed node #${d.node} ${NODE_NAMES[String(d.node)] || ""}`); break;
+      case "execution_success": localLog("ws", "info", `✔ ${id} execution_success`); break;
+      case "execution_interrupted": localLog("ws", "warning", `■ ${id} interrupted at node #${d.node_id ?? "?"}`); break;
+      case "execution_error":
+        localLog("ws", "error", `✖ ${id} ${d.node_type || ""} #${d.node_id ?? "?"}: ${d.exception_type || ""} ${d.exception_message || ""}`);
+        if (Array.isArray(d.traceback)) d.traceback.join("").split("\n").filter(Boolean).forEach((ln) => localLog("ws", "error", ln));
+        break;
+      default: break;
+    }
+  }
+
+  // ================================================================== shared drive media browser
+  $("#lib-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]"); if (!b) return;
+    $$("#lib-tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    $("#tab-music").hidden = b.dataset.tab !== "music"; $("#tab-shared").hidden = b.dataset.tab !== "shared";
+    if (b.dataset.tab === "shared" && !S.mediaLoaded) loadMedia();
+  });
+  $("#media-refresh").addEventListener("click", loadMedia);
+  $("#media-filter").addEventListener("change", renderMedia);
+  $("#media-close").addEventListener("click", () => { $("#media-stage").innerHTML = ""; $("#media-preview").hidden = true; S.mediaSel = null; renderMedia(); });
+  async function loadMedia() {
+    try { const r = await api("/api/media"); S.media = r.items || []; S.mediaRoots = r.roots || {}; S.mediaLoaded = true; }
+    catch (ex) { toast(ex.message, true); }
+    renderMedia();
+  }
+  const fmtSize = (b) => (b >= 2 ** 30 ? `${(b / 2 ** 30).toFixed(2)} GB` : b >= 2 ** 20 ? `${(b / 2 ** 20).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const KIND_ICO = { audio: "♫", video: "🎞", image: "🖼" };
+  function renderMedia() {
+    const ul = $("#media-list"); if (!ul) return;
+    const f = $("#media-filter").value;
+    const items = S.media.filter((m) => f === "all" || m.kind === f);
+    ul.innerHTML = items.length ? items.map((m, i) => `<li class="media-row${S.mediaSel === m.url ? " on" : ""}" data-url="${esc(m.url)}">
+        <span class="media-ico">${KIND_ICO[m.kind] || "•"}</span>
+        <span class="media-name" title="${esc(m.path)}">${esc(m.name)}<small>${esc(m.folder || "/")}</small></span>
+        <span class="media-badge ${esc(m.root)}">${m.root === "music" ? "MUSIC" : "VIDEO"}</span>
+        <span class="media-size">${fmtSize(m.size)}</span></li>`).join("") : `<li class="empty">${esc(t("mediaEmpty"))}</li>`;
+    $("#media-count").textContent = `${items.length} ${t("files")}`;
+    $("#media-roots").textContent = Object.values(S.mediaRoots).map((r) => r.path.split("/").pop() + (r.exists ? "" : " ✕")).join(" · ");
+  }
+  $("#media-list").addEventListener("click", (e) => {
+    const row = e.target.closest(".media-row"); if (!row) return;
+    const m = S.media.find((x) => x.url === row.dataset.url); if (!m) return;
+    S.mediaSel = m.url;
+    const stage = $("#media-stage");
+    if (m.kind === "video") stage.innerHTML = `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`;
+    else if (m.kind === "image") stage.innerHTML = `<img src="${esc(m.url)}" alt="${esc(m.name)}">`;
+    else stage.innerHTML = `<audio src="${esc(m.url)}" controls preload="metadata"></audio>`;
+    $("#media-cap-name").textContent = `${m.root === "music" ? "RMB_Music_Output" : "RMB_Video_Source"}/${m.path}`;
+    $("#media-cap-dl").href = `${m.url}&download=true`; $("#media-cap-dl").setAttribute("download", m.name);
+    $("#media-preview").hidden = false;
+    const el = stage.querySelector("video,audio"); if (el) { if (!audio.paused) audio.pause(); el.play().catch(() => {}); }
+    renderMedia();
+  });
+
   // ================================================================== boot
-  $("#lang-btn").addEventListener("click", () => { lang = lang === "th" ? "en" : "th"; localStorage.setItem("rmb.lang", lang); applyI18n(); sync(); });
+  $("#lang-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lang]"); if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang; localStorage.setItem("rmb.lang", lang); applyI18n(); sync(); renderLogFilter();
+  });
+  S.theme = localStorage.getItem("rmb.theme") || "dark";
+  $("#theme-btn").addEventListener("click", () => { S.theme = S.theme === "dark" ? "light" : "dark"; localStorage.setItem("rmb.theme", S.theme); renderTheme(); });
   S.loop = localStorage.getItem("rmb.loop") || "off"; renderLoop();
   vol.value = localStorage.getItem("rmb.vol") || vol.value; audio.volume = Number(vol.value); $("#vol-val").textContent = Math.round(vol.value * 100);
   try { loadUi(JSON.parse(localStorage.getItem("rmb.patch") || "null")); } catch { /* ignore */ }
   if (!$("#style").value.trim()) $("#preset-bank .preset").click();
   sync(); applyI18n(); updateNowPlaying();
-  checkHealth(); pollStats(); loadOptions(); pollJobs(); loadLibrary(); connectWs();
+  renderTheme(); renderDock();
+  checkHealth(); pollStats(); loadOptions(); pollJobs(); loadLibrary(); connectWs(); connectLog();
   requestAnimationFrame(drawSpectrum);
 })();

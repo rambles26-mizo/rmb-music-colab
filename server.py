@@ -33,15 +33,17 @@ import shutil
 import subprocess
 import time
 import uuid
+from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, Optional
+from urllib.parse import quote
 
 import aiohttp
 import websockets
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -51,16 +53,27 @@ from pydantic import BaseModel, Field, field_validator
 BASE_DIR = Path(__file__).resolve().parent
 COMFY_URL = os.environ.get("COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
 COMFY_WS_URL = re.sub(r"^http", "ws", COMFY_URL) + "/ws"
-OUTPUT_DIR = Path(os.environ.get("RMB_OUTPUT_DIR", "/content/drive/MyDrive/ComfyUI/RMB_Music_Output"))
+# Shared RMB layout on Google Drive (also used by rmb-video-colab):
+#   MyDrive/ComfyUI/RMB_Music_Source  - ACE Music checkpoint
+#   MyDrive/ComfyUI/RMB_Music_Output  - generated songs (+ .json patches)
+#   MyDrive/ComfyUI/RMB_Video_Source  - rmb-video-colab WORK_DIR (outputs/, refmods/, audio/ ...)
+DRIVE_ROOT = Path(os.environ.get("RMB_DRIVE_ROOT", "/content/drive/MyDrive/ComfyUI"))
+OUTPUT_DIR = Path(os.environ.get("RMB_OUTPUT_DIR", DRIVE_ROOT / "RMB_Music_Output"))
+VIDEO_DIR = Path(os.environ.get("RMB_VIDEO_DIR", DRIVE_ROOT / "RMB_Video_Source"))
+DRIVE_MOUNT = Path(os.environ.get("RMB_DRIVE_MOUNT", "/content/drive"))
 WORKFLOW_PATH = Path(os.environ.get("RMB_WORKFLOW", BASE_DIR / "workflows" / "ace_music_flash_api.json"))
 CHECKPOINT = os.environ.get("RMB_CHECKPOINT", "ace_music_v1_flash_int8_convrot.safetensors")
 WEB_DIR = BASE_DIR / "web_ui"
 POLL_SECONDS = float(os.environ.get("RMB_POLL_SECONDS", "2"))
 JOB_TIMEOUT_SECONDS = float(os.environ.get("RMB_JOB_TIMEOUT", str(60 * 60)))
 
-AUDIO_EXTS = {".mp3", ".flac", ".opus", ".wav", ".ogg"}
-MEDIA_TYPES = {".mp3": "audio/mpeg", ".flac": "audio/flac", ".opus": "audio/ogg",
-               ".ogg": "audio/ogg", ".wav": "audio/wav"}
+AUDIO_EXTS = {".mp3", ".flac", ".opus", ".wav", ".ogg", ".m4a"}
+VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+MEDIA_TYPES = {".mp3": "audio/mpeg", ".flac": "audio/flac", ".opus": "audio/ogg", ".m4a": "audio/mp4",
+               ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp4": "video/mp4", ".webm": "video/webm",
+               ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".png": "image/png",
+               ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 # Node titles inside the API workflow (falls back to the node ids below).
 NODE_TITLES = {
@@ -77,6 +90,94 @@ NODE_TITLES = {
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [rmb] %(levelname)s %(message)s")
 log = logging.getLogger("rmb")
+
+
+# --------------------------------------------------------------------------- #
+# Live log hub: studio log records + ComfyUI's own log, streamed to the browser (SSE)
+# --------------------------------------------------------------------------- #
+class LogHub:
+    def __init__(self, size: int = 1500) -> None:
+        self.buffer: deque[dict[str, Any]] = deque(maxlen=size)
+        self.subscribers: set[asyncio.Queue] = set()
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
+        self.seq = 0
+
+    def publish(self, src: str, level: str, msg: str, ts: Optional[float] = None) -> None:
+        for line in str(msg).rstrip("\n").splitlines() or [""]:
+            self.seq += 1
+            item = {"id": self.seq, "t": ts or time.time(), "src": src, "level": level, "msg": line}
+            self.buffer.append(item)
+            for q in list(self.subscribers):
+                if q.full():
+                    continue
+                q.put_nowait(item)
+
+    def publish_threadsafe(self, src: str, level: str, msg: str) -> None:
+        if self.loop and self.loop.is_running():
+            try:
+                if asyncio.get_running_loop() is self.loop:
+                    self.publish(src, level, msg)
+                    return
+            except RuntimeError:
+                pass
+            self.loop.call_soon_threadsafe(self.publish, src, level, msg)
+        else:
+            self.publish(src, level, msg)
+
+
+hub = LogHub()
+
+
+class HubHandler(logging.Handler):
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            msg = record.getMessage()
+            if record.exc_info:
+                msg += "\n" + logging.Formatter().formatException(record.exc_info)
+            hub.publish_threadsafe("studio", record.levelname.lower(), msg)
+        except Exception:
+            pass
+
+
+log.addHandler(HubHandler())
+
+
+def classify(line: str) -> str:
+    low = line.lower()
+    if "traceback" in low or "error" in low or "exception" in low or line.startswith("  File "):
+        return "error"
+    if "warn" in low:
+        return "warning"
+    return "info"
+
+
+async def comfy_log_pump() -> None:
+    """Mirror ComfyUI's in-memory log (/internal/logs/raw) into the hub."""
+    last_key: Optional[tuple] = None
+    partial = ""
+    while True:
+        try:
+            assert http is not None
+            async with http.get(f"{COMFY_URL}/internal/logs/raw") as resp:
+                data = await resp.json(content_type=None) if resp.status < 400 else None
+            entries = (data or {}).get("entries", [])
+            keys = [(e.get("t"), e.get("m")) for e in entries]
+            start = 0
+            if last_key is not None:
+                start = (len(keys) - keys[::-1].index(last_key)) if last_key in keys else 0
+            fresh = entries[start:] if last_key is not None else entries[-80:]
+            if keys:
+                last_key = keys[-1]
+            text = partial + "".join(e.get("m", "") for e in fresh)
+            lines = text.split("\n")
+            partial = lines.pop() if not text.endswith("\n") else ""
+            for line in lines:
+                line = line.rstrip("\r")
+                if line.strip():
+                    hub.publish("comfy", classify(line), line)
+        except Exception:
+            pass
+        await asyncio.sleep(1.0)
 
 
 # --------------------------------------------------------------------------- #
@@ -364,11 +465,14 @@ async def save_to_library(job: dict[str, Any], files: list[dict[str, str]]) -> l
                 async for chunk in resp.content.iter_chunked(1 << 20):
                     out.write(chunk)
         os.replace(tmp, target)
+        log.info("downloaded %s → %s", f["filename"], target)
         if job["settings"].get("format") == "wav" and ext == ".flac":
             wav = target.with_suffix(".wav")
+            log.info("converting FLAC → WAV (24-bit): %s", wav.name)
             if await asyncio.to_thread(flac_to_wav, target, wav):
                 target.unlink()
                 target, name = wav, wav.name
+                log.info("WAV ready: %s", wav.name)
             else:
                 log.warning("ffmpeg not available: keeping FLAC instead of WAV for %s", name)
         meta = {
@@ -404,6 +508,8 @@ async def watch_job(prompt_id: str) -> None:
             try:
                 q = await comfy_get("/queue")
                 if any(item[1] == prompt_id for item in q.get("queue_running", [])):
+                    if job["status"] != "running":
+                        log.info("job %s started rendering (%s)", prompt_id[:8], job["title"] or job["settings"]["caption"][:40])
                     job["status"] = "running"
                 elif job["status"] == "running" and not any(
                         item[1] == prompt_id for item in q.get("queue_pending", [])):
@@ -416,7 +522,10 @@ async def watch_job(prompt_id: str) -> None:
             msgs = [m for m in status.get("messages", []) if m and m[0] == "execution_error"]
             detail = msgs[-1][1].get("exception_message", "error") if msgs else "ComfyUI execution error"
             job.update(status="error", error=detail, finished_at=time.time())
-            log.error("job %s failed: %s", prompt_id, detail)
+            tb = msgs[-1][1].get("traceback") if msgs else None
+            log.error("job %s failed on node %s (%s): %s%s", prompt_id, msgs[-1][1].get("node_id") if msgs else "?",
+                      msgs[-1][1].get("node_type") if msgs else "?", detail,
+                      ("\n" + "".join(tb)) if isinstance(tb, list) else "")
             return
         if not status.get("completed", False) and status.get("status_str") != "success":
             continue
@@ -447,8 +556,11 @@ async def lifespan(_: FastAPI):
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         log.warning("cannot create output dir %s: %s", OUTPUT_DIR, exc)
-    log.info("ComfyUI: %s | library: %s", COMFY_URL, OUTPUT_DIR)
+    hub.loop = asyncio.get_running_loop()
+    log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, VIDEO_DIR)
+    pump = asyncio.create_task(comfy_log_pump())
     yield
+    pump.cancel()
     await http.close()
 
 
@@ -458,7 +570,8 @@ app = FastAPI(title="ACE Music Flash Studio", version="1.0.0", lifespan=lifespan
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
     info: dict[str, Any] = {"comfy_url": COMFY_URL, "output_dir": str(OUTPUT_DIR),
-                            "checkpoint": CHECKPOINT, "comfy": False, "checkpoint_found": None}
+                            "checkpoint": CHECKPOINT, "comfy": False, "checkpoint_found": None,
+                            "video_dir": str(VIDEO_DIR), "drive_root": str(DRIVE_ROOT)}
     try:
         stats = await comfy_get("/system_stats")
         info["comfy"] = True
@@ -519,18 +632,85 @@ async def queue_one(req: GenerateRequest) -> dict[str, Any]:
         "number": body.get("number"),
     }
     jobs.add(job)
+    log.info("queued %s · seed %s · %ss max · %s · %s", prompt_id[:8], seed, req.duration, req.format,
+             "instrumental" if req.instrumental else "vocal")
     asyncio.create_task(watch_job(prompt_id))
     return job
 
 
+def disk_info(path: Path) -> Optional[dict[str, Any]]:
+    try:
+        if not path.exists():
+            return None
+        u = shutil.disk_usage(path)
+        return {"path": str(path), "total": u.total, "used": u.used, "free": u.free}
+    except OSError:
+        return None
+
+
+def host_ram() -> Optional[dict[str, int]]:
+    try:
+        info = {}
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for line in fh:
+                k, v = line.split(":", 1)
+                info[k] = int(v.strip().split()[0]) * 1024
+        return {"total": info["MemTotal"], "free": info.get("MemAvailable", info.get("MemFree", 0))}
+    except (OSError, KeyError, ValueError):
+        return None
+
+
 @app.get("/api/stats")
 async def stats() -> dict[str, Any]:
-    """Lightweight GPU / VRAM telemetry for the deck LEDs."""
+    """GPU / RAM / Drive telemetry for the deck LEDs and the system monitor."""
+    out: dict[str, Any] = {"comfy": False}
     try:
         s = await comfy_get("/system_stats")
-        return {"comfy": True, "devices": s.get("devices", []), "system": s.get("system", {})}
+        out.update(comfy=True, devices=s.get("devices", []), system=s.get("system", {}))
     except Exception as exc:
-        return {"comfy": False, "error": str(exc)}
+        out["error"] = str(exc)
+    sysinfo = out.get("system") or {}
+    ram = {"total": sysinfo["ram_total"], "free": sysinfo.get("ram_free", 0)} if sysinfo.get("ram_total") else host_ram()
+    out["ram"] = ram
+    out["drive"] = disk_info(DRIVE_MOUNT) if DRIVE_MOUNT.exists() else disk_info(OUTPUT_DIR if OUTPUT_DIR.exists() else Path("/"))
+    out["disk"] = disk_info(Path("/content")) or disk_info(Path("/"))
+    try:
+        out["load"] = os.getloadavg()
+    except OSError:
+        out["load"] = None
+    out["queue"] = {"running": sum(1 for j in jobs.jobs.values() if j["status"] in ("running", "saving")),
+                    "pending": sum(1 for j in jobs.jobs.values() if j["status"] == "queued")}
+    return out
+
+
+@app.get("/api/logs/stream")
+async def logs_stream(backlog: int = Query(300, ge=0, le=1500)) -> StreamingResponse:
+    """Server-Sent Events: studio + ComfyUI log lines, newest first after a backlog."""
+    q: asyncio.Queue = asyncio.Queue(maxsize=2000)
+    hub.subscribers.add(q)
+    history = list(hub.buffer)[-backlog:] if backlog else []
+
+    async def gen():
+        try:
+            yield "retry: 3000\n\n"
+            for item in history:
+                yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+            while True:
+                try:
+                    item = await asyncio.wait_for(q.get(), timeout=15)
+                    yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+        finally:
+            hub.subscribers.discard(q)
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/logs")
+async def logs_snapshot(limit: int = Query(500, ge=1, le=1500)) -> list[dict[str, Any]]:
+    return list(hub.buffer)[-limit:]
 
 
 def _combo_options(spec: Any) -> list[str]:
@@ -641,6 +821,111 @@ async def delete_track(name: str) -> dict[str, bool]:
     if meta.exists():
         shutil.move(str(meta), trash / meta.name)
     return {"ok": True}
+
+
+# --------------------------------------------------------------------------- #
+# RMB ecosystem bridge (rmb-video-colab)
+# --------------------------------------------------------------------------- #
+def ffmpeg_to_wav(src: Path, dst: Path) -> bool:
+    if not shutil.which("ffmpeg"):
+        return False
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-ar", "48000", "-c:a", "pcm_s16le", str(dst)],
+                       capture_output=True, text=True, timeout=600)
+    return r.returncode == 0 and dst.exists()
+
+
+@app.post("/api/library/{name}/send-to-video")
+async def send_to_video(name: str) -> dict[str, Any]:
+    """Copy a track into RMB_Video_Source/audio/ (FLAC/WAV as-is, lossy formats converted to WAV)."""
+    path = safe_track_path(name)
+    if not path.exists():
+        raise HTTPException(404, "Track not found")
+    dest_dir = VIDEO_DIR / "audio"
+    try:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise HTTPException(500, f"Cannot create {dest_dir}: {exc}") from exc
+    ext = path.suffix.lower()
+    if ext in (".flac", ".wav"):
+        dest = dest_dir / path.name
+        await asyncio.to_thread(shutil.copy2, path, dest)
+        converted = False
+    else:
+        dest = dest_dir / (path.stem + ".wav")
+        log.info("send-to-video: converting %s → WAV for the video studio", path.name)
+        if await asyncio.to_thread(ffmpeg_to_wav, path, dest):
+            converted = True
+        else:
+            dest = dest_dir / path.name
+            await asyncio.to_thread(shutil.copy2, path, dest)
+            converted = False
+    meta = path.with_suffix(".json")
+    if meta.exists():
+        await asyncio.to_thread(shutil.copy2, meta, dest.with_suffix(".json"))
+    log.info("send-to-video: %s → %s", path.name, dest)
+    return {"ok": True, "path": str(dest), "name": dest.name, "converted": converted}
+
+
+MEDIA_ROOTS = {"music": lambda: OUTPUT_DIR, "video": lambda: VIDEO_DIR}
+MEDIA_SKIP_DIRS = {"models", "comfy_user", ".trash", "workflows", "custom_nodes", "__pycache__"}
+
+
+def media_kind(ext: str) -> Optional[str]:
+    if ext in AUDIO_EXTS:
+        return "audio"
+    if ext in VIDEO_EXTS:
+        return "video"
+    if ext in IMAGE_EXTS:
+        return "image"
+    return None
+
+
+@app.get("/api/media")
+async def media_list(limit: int = Query(800, ge=1, le=5000)) -> dict[str, Any]:
+    """Audio / video / image files across RMB_Music_Output and RMB_Video_Source (models are skipped)."""
+    def scan() -> dict[str, Any]:
+        items: list[dict[str, Any]] = []
+        roots = {}
+        for root_name, getter in MEDIA_ROOTS.items():
+            root = getter()
+            roots[root_name] = {"path": str(root), "exists": root.exists()}
+            if not root.exists():
+                continue
+            for dirpath, dirnames, filenames in os.walk(root):
+                rel_dir = Path(dirpath).relative_to(root)
+                dirnames[:] = [d for d in dirnames if d not in MEDIA_SKIP_DIRS and not d.startswith(".")]
+                if len(rel_dir.parts) > 3:
+                    dirnames[:] = []
+                    continue
+                for fn in filenames:
+                    ext = Path(fn).suffix.lower()
+                    kind = media_kind(ext)
+                    if not kind or fn.startswith("."):
+                        continue
+                    full = Path(dirpath) / fn
+                    try:
+                        st = full.stat()
+                    except OSError:
+                        continue
+                    rel = (rel_dir / fn).as_posix()
+                    items.append({"root": root_name, "path": rel, "name": fn, "kind": kind, "size": st.st_size,
+                                  "mtime": st.st_mtime, "folder": rel_dir.as_posix() if rel_dir.parts else "",
+                                  "url": f"/api/media/file?root={root_name}&path={quote(rel, safe='/')}"})
+        items.sort(key=lambda i: i["mtime"], reverse=True)
+        return {"roots": roots, "items": items[:limit], "total": len(items)}
+    return await asyncio.to_thread(scan)
+
+
+@app.get("/api/media/file")
+async def media_file(root: str = Query(...), path: str = Query(...), download: bool = Query(False)) -> FileResponse:
+    if root not in MEDIA_ROOTS:
+        raise HTTPException(400, "Unknown root")
+    base = MEDIA_ROOTS[root]().resolve()
+    full = (base / path).resolve()
+    if base not in full.parents or not full.is_file() or not media_kind(full.suffix.lower()):
+        raise HTTPException(404, "File not found")
+    return FileResponse(full, media_type=MEDIA_TYPES.get(full.suffix.lower(), "application/octet-stream"),
+                        filename=full.name if download else None)
 
 
 @app.websocket("/ws")

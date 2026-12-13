@@ -16,7 +16,10 @@ Code lives on GitHub, the model and your songs live on Google Drive.
 |---|---|
 | **01 Master Deck** | LCD with 7-segment timer, scrolling marquee (title, style, BPM, key), real-time Web Audio spectrum analyzer, waveform seek bar, PREV / PLAY / PAUSE / STOP / NEXT / LOOP (off, all, one), volume and speed, status LEDs (green ready, amber rendering, red disconnected), live step progress, GPU VRAM readout |
 | **02 Synth & Lyric Console** | Style presets, vocal mode, BPM, key, meter, voice type, lyric language, lyric editor with section tag pills, optional Gemini lyric assistant, duration, variations, and a TECH / K-SAMPLER drawer |
-| **03 Playlist / Tape Library** | Render queue plus a Winamp-style playlist of everything in `RMB_Music_Output` with index, length, Play, Download, Load Patch and Delete |
+| **03 Playlist / Tape Library** | Render queue, then two tabs. **Music Output** is a Winamp-style playlist of `RMB_Music_Output` with Play, Download, Load Patch, 🎬 *Send to Video Studio* and Delete. **Shared Drive Media** lists audio, video and images in `RMB_Music_Output` and `RMB_Video_Source` (models skipped) with an inline video / audio / image preview |
+| **04 System Monitor · Live Log** | Status LEDs, GPU name + VRAM bar, system RAM, Google Drive free space, Colab disk, ComfyUI / PyTorch version, queue. Below it a retro terminal streaming the studio log, ComfyUI's own log (tracebacks included) and ComfyUI websocket events (node ids, step progress), with filter, Auto-scroll, Copy Log, Clear and **Dock** (pins the log to the bottom of the screen) |
+
+The top bar has a **[TH | EN]** switch (every label, tooltip, preset and alert) and a theme button: **Obsidian** dark (default) or **Silver** light, a brushed-aluminium rack with dark LCDs for bright rooms. Both choices are remembered in the browser.
 
 Keyboard: `Space` pause/resume, `X` play, `V` stop, `Z` previous, `B` next.
 
@@ -50,6 +53,22 @@ Paste a [Google AI Studio API key](https://aistudio.google.com/apikey) (kept in 
 
 It calls `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `responseMimeType: application/json` and a response schema.
 The default model is `gemini-2.5-flash`. Google now serves 2.5 models only to accounts that already used them, so if your key gets "not found", the composer retries once with `gemini-3.8-flash` and tells you. **LIST MODELS** shows every model your key can use.
+
+## RMB ecosystem: shared with rmb-video-colab
+
+Both studios use `MyDrive/ComfyUI/` as the base folder and the same ComfyUI install at `/content/ComfyUI`:
+
+```
+MyDrive/ComfyUI/
+├── RMB_Music_Source/    ← ACE Music checkpoint (this repo)
+├── RMB_Music_Output/    ← songs + .json patches (this repo)
+└── RMB_Video_Source/    ← rmb-video-colab WORK_DIR (models/, refmods/, workflows/, outputs/)
+    └── audio/           ← 🎬 "Send to Video Studio" puts songs here
+```
+
+- **Send to Video Studio** copies FLAC / WAV tracks as they are and converts MP3 / Opus to 48 kHz WAV (ffmpeg), plus the `.json` patch, into `RMB_Video_Source/audio/`, ready as background music or lip-sync audio.
+- Cell 4 reuses `/content/ComfyUI` with `git pull` when it already exists (custom nodes and models are left alone).
+- Cell 6 reuses a ComfyUI that is already running on port 8188 (`REUSE_RUNNING_COMFYUI`), and on re-run stops only the processes this notebook started, so it never kills the video studio (port 7860) or its tunnel.
 
 ## Google Drive layout
 
@@ -133,7 +152,9 @@ Lyrics:
 
 Songs are copied to Drive by the server itself, so they are saved even if you close the browser mid-generation.
 
-Environment variables: `COMFY_URL`, `RMB_OUTPUT_DIR`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_HOST`, `RMB_PORT`.
+Also: `GET /api/stats` (GPU, RAM, Drive, disk, queue), `GET /api/logs/stream` (Server-Sent Events) and `GET /api/logs`, `POST /api/library/{name}/send-to-video`, `GET /api/media` and `GET /api/media/file?root=music|video&path=…`.
+
+Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VIDEO_DIR`, `RMB_DRIVE_MOUNT`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_HOST`, `RMB_PORT`.
 
 ## Run locally (own GPU)
 
