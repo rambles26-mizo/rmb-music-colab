@@ -212,7 +212,9 @@ class GenerateRequest(BaseModel):
     variations: int = Field(1, ge=1, le=4, description="Separate renders with seed, seed+1, ...")
     format: Literal["mp3", "flac", "opus", "wav"] = "mp3"
     quality: str = "V0"
-    ui: dict[str, Any] = Field(default_factory=dict, description="UI patch state, stored for 'Load patch'.")
+    ui: dict[str, Any] = Field(default_factory=dict, description="UI patch state, stored for 'Reuse prompt & seed'.")
+    batch: str = Field("", max_length=32, description="Set by the server: groups the variations of one Generate press.")
+    variation: int = Field(0, ge=0, le=4, description="Set by the server: 1-based variation number inside the batch.")
     client_id: Optional[str] = None
 
     @field_validator("caption")
@@ -599,14 +601,15 @@ async def generate(req: GenerateRequest) -> dict[str, Any]:
     """Queue one render per variation. Variation i uses seed + i, so each one is a different song."""
     base_seed = req.seed if req.seed >= 0 else random.randint(0, 2**53 - 1)
     created = []
+    batch = uuid.uuid4().hex[:10]
     for i in range(req.variations):
-        one = req.model_copy(update={"seed": base_seed + i, "variations": 1})
+        one = req.model_copy(update={"seed": base_seed + i, "variations": 1, "batch": batch, "variation": i + 1})
         if req.variations > 1:
             suffix = f" (v{i + 1})"
             base = req.title.strip() or req.caption.split(",")[0].strip()[:40]
             one = one.model_copy(update={"title": base + suffix})
         created.append(await queue_one(one))
-    return {"jobs": created, "seed": base_seed}
+    return {"jobs": created, "seed": base_seed, "batch": batch}
 
 
 async def queue_one(req: GenerateRequest) -> dict[str, Any]:
@@ -793,8 +796,11 @@ async def library_audio(name: str, download: bool = Query(False)) -> FileRespons
     path = safe_track_path(name)
     if not path.exists():
         raise HTTPException(404, "Track not found")
+    # Same origin as the UI, so the browser's Web Audio analyser can read it without CORS.
+    # Starlette answers Range requests (206), which the waveform seek relies on.
     return FileResponse(path, media_type=MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream"),
-                        filename=path.name if download else None)
+                        filename=path.name if download else None,
+                        headers={"Accept-Ranges": "bytes", "Cache-Control": "no-cache"})
 
 
 @app.patch("/api/library/{name}")

@@ -8,30 +8,35 @@ Code lives on GitHub, the model and your songs live on Google Drive.
 สร้างเพลงด้วย ACE Music V1 Flash ผ่าน ComfyUI บน Colab โดยใช้หน้าเว็บที่ใช้งานง่าย (มีภาษาไทย) โมเดลและเพลงที่สร้างจะเก็บไว้ใน Google Drive
 
 - Vocal + lyrics **or** instrumental / BGM, 15 s to 10 min per song, 48 kHz stereo, 30+ languages including Thai
-- A modern Winamp / hi-fi rack UI (Thai / English), mobile-first with collapsible rack units
+- A minimal **Dark Neon Punk** studio (or a Light theme) in Thai / English, two columns on desktop and one on a phone
 
-## The deck
+## The studio
 
-| Rack | What it does |
+The page has three zones.
+
+| Zone | What it does |
 |---|---|
-| **01 Master Deck** | LCD with 7-segment timer, scrolling marquee (title, style, BPM, key), real-time Web Audio spectrum analyzer, waveform seek bar, PREV / PLAY / PAUSE / STOP / NEXT / LOOP (off, all, one), volume and speed, status LEDs (green ready, amber rendering, red disconnected), live step progress, GPU VRAM readout |
-| **02 Synth & Lyric Console** | Style presets, vocal mode, BPM, key, meter, voice type, lyric language, lyric editor with section tag pills, optional Gemini lyric assistant, duration, variations, and a TECH / K-SAMPLER drawer |
-| **03 Playlist / Tape Library** | Render queue, then two tabs. **Music Output** is a Winamp-style playlist of `RMB_Music_Output` with Play, Download, Load Patch, 🎬 *Send to Video Studio* and Delete. **Shared Drive Media** lists audio, video and images in `RMB_Music_Output` and `RMB_Video_Source` (models skipped) with an inline video / audio / image preview |
-| **04 System Monitor · Live Log** | Status LEDs, GPU name + VRAM bar, system RAM, Google Drive free space, Colab disk, ComfyUI / PyTorch version, queue. Below it a retro terminal streaming the studio log, ComfyUI's own log (tracebacks included) and ComfyUI websocket events (node ids, step progress), with filter, Auto-scroll, Copy Log, Clear and **Dock** (pins the log to the bottom of the screen) |
+| **Top bar** | `RMB // ACE MUSIC FLASH`, a status pill (READY, RENDERING 42 %, QUEUED, OFFLINE or NO MODEL, plus GPU and VRAM), the **TH / EN** switch, the **Neon Punk / Light** switch and the **Monitor & Log** button. Language and theme are remembered in the browser. |
+| **Song Builder** (left) | Vocal + Lyrics / Instrumental switch (Instrumental really disables the lyric box and tags, and sends no lyrics), style box with genre presets, one row for BPM, Key, Voice, Language and **Lock to plan**, a live preview of the caption, the lyric editor with `[Intro] [Verse] [Pre-Chorus] [Chorus] [Bridge] [Outro]` tag chips, the collapsible **Gemini AI Composer**, duration chips 30 / 60 / 120 / 180 s or **Custom** (15–600 s), Variations 1–4, a collapsed **Advanced** panel (seed, keep seed, steps, CFG, sampler, scheduler, structure, meter, format, temperatures, reset to official defaults) and the **GENERATE TRACK** button. |
+| **Turntable deck** (right) | A neon vinyl that spins while playing, keeps its angle on pause, returns to 0° on stop and pulses with the bass. The centre label shows the title and BPM. During a render, a progress ring around the disc shows the live step percentage. Below it are real-time EQ bars from the Web Audio `AnalyserNode` (cyan to magenta, 60 fps), a seekable waveform (click or drag), play / pause / stop / previous / next, loop (off, all, one), volume and speed. Variations from one Generate press appear as **v1 v2 …** chips that switch track and keep the playhead, for quick A/B. |
+| **Tabs** (right) | **Generated Tracks**: Play, Download, **Reuse prompt & seed** (puts the exact settings and seed back into the Song Builder), 🎬 **Send to Video Studio** and Delete (tap twice). **Queue**: every render with its stage, a progress bar, Cancel, Play and Reuse, plus *Stop current render*. **Shared Drive Media**: audio, video and images from `RMB_Music_Output` and `RMB_Video_Source`, with a preview. |
+| **Monitor & Live Log** drawer | GPU and VRAM, system RAM and load, Google Drive free space and Colab disk, ComfyUI and PyTorch versions, queue. Below that is a live log of the studio, ComfyUI's own log (tracebacks included) and websocket events, with filters, Auto-scroll, Copy and Clear. Open it from the pill or the button; close it with Esc. |
 
-The top bar has a **[TH | EN]** switch (every label, tooltip, preset and alert) and a theme button: **Obsidian** dark (default) or **Silver** light, a brushed-aluminium rack with dark LCDs for bright rooms. Both choices are remembered in the browser.
+Colours have one meaning each: magenta for actions and active toggles, cyan for BPM / key / duration badges, the active track and the EQ, lime for READY, success and Send to Video Studio, and amber for rendering, queue and warnings.
 
-Keyboard: `Space` pause/resume, `X` play, `V` stop, `Z` previous, `B` next.
+Audio is streamed by the studio server itself, from the same origin as the page, with Range support. That is why the analyser can read it without CORS and seeking works.
+
+Keyboard: `Space` play / pause, `Esc` closes the monitor.
 
 ### Every control and the node it drives
 
 | Control | Workflow node / input |
 |---|---|
-| Style, BPM, key, meter, voice type, lyric language, vocal mode → composed **CAPTION OUT** (shown live) | `#2 Caption` (PrimitiveStringMultiline) → ABC + Encoder `caption` |
+| Style, BPM, key, meter, voice type, lyric language, vocal mode → composed caption (preview under *Caption sent to ComfyUI*) | `#2 Caption` (PrimitiveStringMultiline) → ABC + Encoder `caption` |
 | Lyrics (sent empty in Instrumental mode, which the model treats as `[Instrumental]`) | `#3 Lyrics` → ABC + Encoder `lyrics` |
-| LOCK TO PLAN (off by default) | `plan_mode = use supplied plan` with a YAML plan (`bpm`, `caption`, `keyscale`, `language`, `timesignature`) on `#6`, or on `#7` when the score node is off |
+| Lock to plan (off by default) | `plan_mode = use supplied plan` with a YAML plan (`bpm`, `caption`, `keyscale`, `language`, `timesignature`) on `#6`, or on `#7` when the score node is off |
 | Max duration (15–600 s) | `#4 Duration` (PrimitiveFloat). It is a ceiling; the encoder decides the real length |
-| Seed (lock / randomize) | `#5 SeedNode` → ABC, Encoder and KSampler |
+| Seed (Keep seed / 🎲) | `#5 SeedNode` → ABC, Encoder and KSampler |
 | Variations 1–4 | One queued render per variation with seed, seed+1, … (different songs) |
 | Steps, CFG, Sampler, Scheduler | `#10 KSampler` (sampler / scheduler lists are read live from ComfyUI) |
 | Structure: score first / auto score / no score | `#6 AceMusicFlashGenerateABC` wired in, or removed with `#7 use_abc` true / false |
@@ -39,20 +44,20 @@ Keyboard: `Space` pause/resume, `X` play, `V` stop, `Z` previous, `B` next.
 | Format | `#13 SaveAudioAdvanced`: mp3 (V0 / 320k), flac, opus. **WAV** is rendered as FLAC and converted to 24-bit WAV with ffmpeg by the server |
 | Checkpoint (read-only) | `#1 CheckpointLoaderSimple` |
 
-**What the model can't do from ComfyUI**, so the deck doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
+**What the model can't do from ComfyUI**, so the studio doesn't offer it: reference audio or cover, repaint or retake of a section, stems, voice cloning. Batch size on `EmptyAceMusicFlashLatentAudio` is left at 1, because a batch shares one set of music tokens and only changes how the waveform is rendered, not the song itself. Variations are real separate songs.
 
 ### AI Composer (Gemini, optional)
 
-The **AI COMPOSER (GEMINI)** module at the top of Rack 02 runs entirely in your browser: the Colab server never sees your key or prompts.
+The **Gemini AI Composer**, under the lyric editor, runs entirely in your browser: the Colab server never sees your key or prompts.
 Paste a [Google AI Studio API key](https://aistudio.google.com/apikey) (kept in `localStorage`), pick a model, then choose a mode:
 
 | Mode | What it does |
 |---|---|
-| **A · Idea → Full Track** | Type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`). Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the console; tick **RENDER WHEN DONE** to queue the song straight away. **UNDO** restores the previous patch. |
-| **B · Polish Lyrics** | Sends the lyrics in Module B (with the style and BPM for context) and gets back a version with balanced syllable counts, better rhyme and correct section tags. You see a preview first, then **APPLY TO LYRICS**. |
+| **A · Idea → Full Track** | Type a concept in Thai or English (e.g. `เพลงร็อกอกหัก จังหวะหนักแน่น ร้องคลีน ไม่ว้าก`). Gemini returns JSON with `caption` (English style / instrument / vocal tags), `lyrics` (tagged sections), `bpm`, `key`, `duration`, plus `title`, `language`, `voice`. Every field is loaded into the Song Builder; tick **Generate right after** to queue the song straight away. **Undo** restores the previous song. |
+| **B · Polish Lyrics** | Sends the lyrics in the editor (with the style and BPM for context) and gets back a version with balanced syllable counts, better rhyme and correct section tags. You see a preview first, then **Use polished lyrics**. |
 
 It calls `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `responseMimeType: application/json` and a response schema.
-The default model is `gemini-2.5-flash`. Google now serves 2.5 models only to accounts that already used them, so if your key gets "not found", the composer retries once with `gemini-3.8-flash` and tells you. **LIST MODELS** shows every model your key can use.
+The default model is `gemini-2.5-flash`. Google now serves 2.5 models only to accounts that already used them, so if your key gets "not found", the composer retries once with `gemini-3.8-flash` and tells you. **List** shows every model your key can use.
 
 ## RMB ecosystem: shared with rmb-video-colab
 
@@ -75,7 +80,7 @@ MyDrive/ComfyUI/
 | Path | Contents |
 |---|---|
 | `MyDrive/ComfyUI/RMB_Music_Source/ace_music_v1_flash_int8_convrot.safetensors` | The model (6.92 GB, downloaded once, symlinked into `ComfyUI/models/checkpoints/`) |
-| `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full console patch (used by *Load Patch*) |
+| `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full Song Builder state (used by *Reuse prompt & seed*) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.trash/` | Songs you delete in the studio (empty it yourself in Drive) |
 
 ## Model facts (checked 2026-12-13)
