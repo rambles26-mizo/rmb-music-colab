@@ -706,6 +706,12 @@ async def watch_job(prompt_id: str) -> None:
         if status.get("status_str") == "error":
             msgs = [m for m in status.get("messages", []) if m and m[0] == "execution_error"]
             detail = msgs[-1][1].get("exception_message", "error") if msgs else "ComfyUI execution error"
+            if re.search(r"out of memory|OutOfMemory|CUBLAS_STATUS_ALLOC_FAILED|Allocation on device", detail, re.I):
+                # Free VRAM before the next job instead of letting every following render fail the same way
+                detail += (" · The studio asked ComfyUI to unload the model and clear its cache. Retry, or use a "
+                           "shorter duration / one variation at a time.")
+                asyncio.create_task(comfy_free(unload_models=True))
+                job["oom"] = True
             job.update(status="error", error=detail, finished_at=time.time())
             tb = msgs[-1][1].get("traceback") if msgs else None
             log.error("job %s failed on node %s (%s): %s%s", prompt_id, msgs[-1][1].get("node_id") if msgs else "?",
@@ -813,6 +819,47 @@ def _net_rx_tx() -> tuple[int, int]:
 
 io_rates: dict[str, Any] = {"read_bps": 0.0, "write_bps": 0.0, "net_rx_bps": 0.0, "net_tx_bps": 0.0, "at": None}
 drive_state: dict[str, Any] = {"mounted": False, "ok": False, "latency_ms": None, "at": None}
+gpu_state: dict[str, Any] = {"available": None, "name": None, "util": None, "mem_used": None, "mem_total": None, "temp_c": None, "at": None}
+# 5 s samples for the Dashboard sparklines: [t, gpu_util %, vram %, ram %, disk %] — 144 points = 12 minutes
+telemetry_history: deque[list[Any]] = deque(maxlen=144)
+mem_guard: dict[str, Any] = {"last_free": 0.0, "pressure": False}
+MEM_PRESSURE_RAM = 0.90          # host RAM fraction that counts as "nearly full"
+MEM_GUARD_COOLDOWN = 300         # seconds between automatic cache frees
+
+
+async def _sample_gpu() -> None:
+    """nvidia-smi utilisation / memory / temperature (one short subprocess, ~20 ms)."""
+    if gpu_state["available"] is False:
+        return
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+            "--format=csv,noheader,nounits", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(proc.communicate(), 5)
+        name, util, used, total, temp = [x.strip() for x in out.decode().splitlines()[0].split(",")]
+        gpu_state.update(available=True, name=name, util=float(util), mem_used=float(used) * 2**20,
+                         mem_total=float(total) * 2**20, temp_c=float(temp) if temp.replace(".", "").isdigit() else None,
+                         at=time.time())
+    except FileNotFoundError:
+        gpu_state.update(available=False, at=time.time())        # no driver: stop asking
+    except Exception:
+        gpu_state.update(at=time.time())
+
+
+def _ram_frac() -> Optional[float]:
+    r = host_ram()
+    return (r["total"] - r["free"]) / r["total"] if r and r["total"] else None
+
+
+async def _memory_guard(ram: Optional[float]) -> None:
+    """Between jobs only: if host RAM is nearly full, ask ComfyUI to drop its node cache (the model stays
+    loaded). ComfyUI handles /free between prompts, so this never interrupts a render."""
+    mem_guard["pressure"] = bool(ram and ram >= MEM_PRESSURE_RAM)
+    if not mem_guard["pressure"] or queue_busy() or time.time() - mem_guard["last_free"] < MEM_GUARD_COOLDOWN:
+        return
+    mem_guard["last_free"] = time.time()
+    log.warning("host RAM at %.0f%% while idle: freeing ComfyUI's cache", ram * 100)
+    await comfy_free(unload_models=False)
 comfy_state: dict[str, Any] = {"online": False, "at": None}
 
 
@@ -846,6 +893,16 @@ async def telemetry_loop() -> None:
         io_rates.update(read_bps=max(0.0, (rd - prev[1]) / dt), write_bps=max(0.0, (wr - prev[2]) / dt),
                         net_rx_bps=max(0.0, (rx - prev[3]) / dt), net_tx_bps=max(0.0, (tx - prev[4]) / dt), at=now)
         prev = (now, rd, wr, rx, tx)
+        if n % 3 == 0:
+            await _sample_gpu()
+        if n % 5 == 0:
+            ram = _ram_frac()
+            disk = disk_info(Path("/content")) or disk_info(Path("/"))
+            vram = gpu_state["mem_used"] / gpu_state["mem_total"] if gpu_state.get("mem_total") else None
+            telemetry_history.append([round(now, 1), gpu_state.get("util"), round(vram * 100, 1) if vram is not None else None,
+                                      round(ram * 100, 1) if ram is not None else None,
+                                      round(disk["used"] / disk["total"] * 100, 1) if disk else None])
+            await _memory_guard(ram)
         if n % 10 == 0:
             try:
                 drive_state.update(await asyncio.wait_for(asyncio.to_thread(_probe_drive), 8))
@@ -1005,6 +1062,8 @@ async def stats() -> dict[str, Any]:
     comfy_state.update(online=out["comfy"], at=time.time())
     out["io"] = io_rates
     out["drive_health"] = drive_state
+    out["gpu"] = gpu_state
+    out["history"] = list(telemetry_history)
     sysinfo = out.get("system") or {}
     ram = {"total": sysinfo["ram_total"], "free": sysinfo.get("ram_free", 0)} if sysinfo.get("ram_total") else host_ram()
     out["ram"] = ram
@@ -1035,7 +1094,9 @@ async def hud() -> dict[str, Any]:
                    "session_cu": s["session"]["cu"], "error": s["error"]}
     running = next((j for j in jobs.jobs.values() if j["status"] in ("running", "saving")), None)
     return {"t": time.time(), "io": io_rates, "drive": drive_state, "comfy": comfy_state,
-            "gpu": {"name": cu.gpu_name, "key": cu_info.get("gpu_key")},
+            "gpu": {"name": cu.gpu_name or gpu_state.get("name"), "key": cu_info.get("gpu_key"), "util": gpu_state.get("util"),
+                    "mem_used": gpu_state.get("mem_used"), "mem_total": gpu_state.get("mem_total"), "temp_c": gpu_state.get("temp_c")},
+            "pressure": {"ram": mem_guard["pressure"], "last_free": mem_guard["last_free"] or None},
             "job": {"status": running["status"], "title": running.get("title"),
                     "started_at": running.get("started_at") or running.get("queued_at")} if running else None,
             "cu": cu_info}

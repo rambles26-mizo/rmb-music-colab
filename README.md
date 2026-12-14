@@ -61,7 +61,7 @@ Your own presets sit after them: **+ Save preset** stores style, BPM, key, meter
 | Drive | the server checks `MyDrive/ComfyUI` every 10 s (mounted, answering, writable, latency) |
 | ComfyUI | ComfyUI's `/system_stats` on the server side |
 | Gemini | the composer's key check (the key stays in your browser; the server never sees it) |
-| GPU | `nvidia-smi` model, shown as T4 / L4 / A100; amber above 92 % VRAM |
+| GPU | `nvidia-smi` model (T4 / L4 / A100); the tooltip shows load %, VRAM and temperature (sampled every 3 s); amber above 92 % VRAM |
 
 **Live ticker.** It updates every 150 ms with tabular digits, so the numbers don't jitter.
 - While a song renders it shows the real token / step rate from ComfyUI's progress events with the job clock, e.g. `⚡ 2.40 it/s · 00:08.6`.
@@ -73,14 +73,22 @@ Your own presets sit after them: **+ Save preset** stores style, BPM, key, meter
 - This studio writes as project **"Ace Music Flash"** and the video studio as **"ComfyUI"**.
 - Every 60 s the server charges the time the Colab VM has been up at the GPU's rate: **T4 1.2, L4 1.8, A100 6.0 CU/h** (CPU 0.08; the rates live in the file's `rates`).
 - Writes are atomic (temp file + `os.replace`) under a `.lock` file. Restarting the studio, or running both studios on one VM, never charges the same time twice, because the session key is the VM's `boot_id`.
-- Colab has no API for the real balance, so this is an estimate. Click the **⚡ CU** badge to set it to the number on Colab → Resources, or press **+200 CU** for a new billing cycle.
+- Colab has no API for the real balance, so this is an estimate. The badge shows the balance with the estimated rate next to it (e.g. `⚡ 387.08 CU | ~1.2/hr` on a T4). Click it to set the number shown on Colab → Resources, or press **+200 CU** for a new billing cycle. Below 20 CU the studio reminds you once, with the hours left on a T4.
+- While a song renders, a small blinking dot appears on the tab you are not looking at (Studio or Dashboard).
 
 **Dashboard** (tab, or `Alt + D`):
 - A hero with the remaining CU, live runway for T4 and L4, and a diagram of both studios feeding the one shared pool. A line moves while that project is running.
-- A health matrix for Drive, ComfyUI, Gemini and GPU, with VRAM, RAM, Colab disk and Drive meters.
-- This session's burn rate, CU used, uptime and time left.
+- A health matrix for Drive, ComfyUI, Gemini and GPU. GPU load, VRAM, RAM and Colab disk meters have sparklines (last 12 minutes, one sample every 5 s, kept by the server so they survive a page reload). There is also a Drive meter and a **Free GPU / RAM** button.
+- **Session Burn**: CU used since this Colab runtime started, burn rate per hour and per minute, uptime, time left, **Adjust balance**, **+200 CU** and a link to [colab.research.google.com](https://colab.research.google.com).
 - A rounded donut of CU used by Ace Music Flash vs ComfyUI.
 - Rounded bars of CU per day for the last 7 days (Asia/Bangkok days; hover a day for its numbers, or open *Show as table*).
+
+### RAM / VRAM safety on T4 and L4
+
+The studio does three things on its own:
+- **Out-of-memory recovery.** When a render fails with CUDA out of memory, the studio asks ComfyUI to unload the model and clear its cache before the next job, so the following renders don't fail the same way. The error in the queue tells you what happened and suggests a shorter duration or one variation at a time.
+- **RAM guard.** When host RAM passes 90 % while nothing is rendering, the studio asks ComfyUI to drop its node cache. The model stays loaded, at most once every 5 minutes, and ComfyUI only acts between jobs. The page tells you once.
+- **Idle free.** After 15 idle minutes (`RMB_IDLE_FREE`) the model is unloaded as before.
 
 ### Natural endings (why songs stopped at exactly 1:00 or 2:00)
 
@@ -254,7 +262,7 @@ Lyrics:
 | GET | `/api/library/{name}/peaks` | 600-point waveform overview (computed once with ffmpeg, cached in the `.json`) |
 | POST | `/api/free` | Ask ComfyUI to free its cache and unload the model when idle (`{"unload": false}` keeps the model) |
 | PATCH / DELETE | `/api/library/{name}` | Rename (`{"title": ...}`) / move to `.trash` |
-| GET | `/api/hud` | Small payload for the top HUD: disk / network throughput, Drive and ComfyUI health, GPU, CU balance and rate |
+| GET | `/api/hud` | Small payload for the top HUD: disk / network throughput, Drive and ComfyUI health, GPU name / load / VRAM / temperature, RAM pressure, CU balance and rate |
 | GET | `/api/cu` | Shared CU ledger summary: balance, rate, session, T4 / L4 / A100 runway, per-project totals, last 7 days |
 | POST | `/api/cu` | `{"action": "set", "balance": 387.08}` or `{"action": "add", "amount": 200}` |
 | WS | `/ws?clientId=...` | Relay of ComfyUI's websocket (progress events) |

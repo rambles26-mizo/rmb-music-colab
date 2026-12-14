@@ -99,9 +99,14 @@
     const dev = R.S.stats && R.S.stats.devices && R.S.stats.devices[0];
     const vram = dev && dev.vram_total ? pct(dev.vram_total - (dev.vram_free || 0), dev.vram_total) : 0;
     const gname = g.name || (dev && dev.type === "cuda" ? dev.name : "");
-    setState("#sd-gpu", gname ? (vram >= 92 ? "warn" : busy() ? "run" : "ok") : "bad");
+    const gvram = g.mem_total ? pct(g.mem_used, g.mem_total) : vram;
+    setState("#sd-gpu", gname ? (gvram >= 92 ? "warn" : busy() ? "run" : "ok") : "bad");
     setText("#sd-gpu-name", gname ? (g.key && !["default", "CPU"].includes(g.key) ? g.key : shortGpu(gname) || "GPU") : "GPU");
-    $("#sd-gpu").dataset.tip = gname ? `${gname}${dev && dev.vram_total ? ` · VRAM ${R.gb(dev.vram_total - (dev.vram_free || 0))}/${R.gb(dev.vram_total)} GB` : ""}${H.cu && H.cu.rate ? ` · ${H.cu.rate} CU/h` : ""}` : t("tipGpuNone");
+    const vramTxt = g.mem_total ? ` · VRAM ${R.gb(g.mem_used)}/${R.gb(g.mem_total)} GB` : dev && dev.vram_total ? ` · VRAM ${R.gb(dev.vram_total - (dev.vram_free || 0))}/${R.gb(dev.vram_total)} GB` : "";
+    $("#sd-gpu").dataset.tip = gname ? `${gname}${g.util != null ? ` · ${t("gpuLoadTip")} ${Math.round(g.util)}%` : ""}${vramTxt}${g.temp_c != null ? ` · ${Math.round(g.temp_c)}°C` : ""}${H.cu && H.cu.rate ? ` · ${H.cu.rate} CU/h` : ""}` : t("tipGpuNone");
+    // RAM pressure: tell once per episode (the server already cleared ComfyUI's cache between jobs)
+    if (h.pressure && h.pressure.ram && !H.pressureTold) { H.pressureTold = true; R.toast(t("memPressure"), true); }
+    if (h.pressure && !h.pressure.ram) H.pressureTold = false;
   }
   document.addEventListener("rmb:gemini", (e) => { H.gm = e.detail.state; if (dashOn()) renderMatrix(); });
 
@@ -128,12 +133,13 @@
     if (run && tk.ips > 0 && now - tk.lastT < 4000) {
       mode = "render";
       if (tk.jobId !== run.prompt_id) { tk.jobId = run.prompt_id; tk.jobT0 = (R.S.progress[run.prompt_id] || {}).t0 || now; }
+      if (!tk.ipsShown) { tk.shown = tk.ips; tk.ipsShown = true; }   // until now "shown" held bytes/s
       tk.shown += (tk.ips - tk.shown) * 0.35;
       icon = "⚡"; val = tk.shown.toFixed(2); unit = "it/s"; extra = `· ${fmtClock((now - tk.jobT0) / 1000)}`;
     } else {
       if (!run) { tk.ips = 0; tk.jobId = null; }
       const target = ioTotal >= 8 * 1024 ? ioTotal : 0;
-      if (tk.mode === "render") tk.shown = 0;
+      if (tk.ipsShown) { tk.shown = target; tk.ipsShown = false; }   // until now "shown" held it/s
       tk.shown += (target - tk.shown) * 0.35;
       if (Math.abs(target - tk.shown) < 1) tk.shown = target;
       const [v, u] = fmtBytes(tk.shown); val = v.toFixed(1); unit = u;
@@ -146,6 +152,12 @@
     if (tkEl.className !== cls) tkEl.className = cls;
     tkEl.dataset.tip = mode === "render" ? `${t("hudRender")} · ${t("hudIo")}: ${fmtBytes(ioTotal).map((x, i) => (i ? x : x.toFixed(1))).join(" ")}`
       : mode === "save" ? `${t("hudSaving")} · ${t("hudIo")}` : `${mode === "idle" ? t("hudIdle") + " · " : ""}${t("hudIo")}`;
+    // small dot on the tab you are not looking at while a song renders
+    const rendering = !!(run || save);
+    $$("#view-tabs [data-view]").forEach((b) => {
+      const dot = rendering && !b.classList.contains("on");
+      if (b.classList.contains("busy") !== dot) { b.classList.toggle("busy", dot); b.title = dot ? t("tabRendering") : ""; }
+    });
     // CU badge ticks down with the live balance
     renderCuBadge();
   }
@@ -162,8 +174,10 @@
     const txt = b.toFixed(2);
     if (txt !== lastBadge) { lastBadge = txt; setText("#cu-val", txt); }
     const lvl = b < 15 ? "crit" : b < 50 ? "low" : "ok";
+    setText("#cu-rate", c.rate != null ? `~${c.rate}/hr` : "");
+    if (b < 20 && !H.lowTold && c.rates) { H.lowTold = true; R.toast(`${t("cuLowToast")} ${txt} CU · ~${fmtHours(b / (c.rates.T4 || 1.2))} ${t("cuLeftT4")}`, true); }
     if (badge.dataset.level !== lvl) badge.dataset.level = lvl;
-    badge.dataset.tip = `${t("cuLedger")} · ${c.rate != null ? `${c.rate} CU/h` : ""}${c.error ? ` · ${t("cuNoDrive")}` : ""}`;
+    badge.dataset.tip = `${t("cuLedger")} · ${c.rate != null ? `~${c.rate} CU/h ${t("cuRateTip")}${c.gpu_key ? ` (${c.gpu_key})` : ""}` : ""}${c.error ? ` · ${t("cuNoDrive")}` : ""}`;
     if (dashOn()) { setText("#d-cu", txt); }
   }
   function renderCuPop() {
@@ -216,6 +230,13 @@
   $("#view-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
   document.addEventListener("keydown", (e) => { if (e.altKey && e.key.toLowerCase() === "d") { e.preventDefault(); setView(dashOn() ? "studio" : "dashboard"); } });
   $("#db-adjust").addEventListener("click", (e) => { e.stopPropagation(); window.scrollTo(0, 0); openPop(true); });
+  $("#db-topup").addEventListener("click", () => cuPost({ action: "add", amount: 200 }, t("cuAdded")));
+  $("#dm-free").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await R.api("/api/free", { method: "POST", body: JSON.stringify({ unload: true }) }); R.toast(t("freed")); setTimeout(loadStats, 3000); }
+    catch (ex) { R.toast(ex.message, true); }
+    finally { setTimeout(() => { b.disabled = false; }, 3000); }
+  });
   async function loadStats() {
     try { H.stats = await R.api("/api/stats"); R.S.stats = H.stats; } catch { /* keep */ }
     if (dashOn()) renderMatrix();
@@ -241,6 +262,8 @@
     const s = c.session || {};
     setText("#db-rate", c.rate != null ? `${c.rate} CU/h` : "–");
     setText("#db-session", s.cu != null ? `${s.cu.toFixed(3)} CU` : "–");
+    setText("#db-min", c.rate != null ? `${(c.rate / 60).toFixed(3)} CU` : "–");
+    setText("#db-gpu", c.gpu ? (shortGpu(c.gpu) === c.gpu_key ? c.gpu : `${c.gpu_key} · ${c.gpu}`) : c.gpu_key || "");
     setText("#db-hours", s.hours != null ? fmtHours(s.hours) : "–");
     setText("#db-left", c.rate ? fmtHours(b / c.rate) : "–");
     setText("#d-updated", c.updated_at ? `${t("updated")} ${new Date(c.updated_at * 1000).toLocaleTimeString()}` : "");
@@ -259,18 +282,39 @@
     setState("#dm-gemini", H.gm); setText("#dm-gemini-t", t(gmLabel));
     const dev = st.devices && st.devices[0];
     const gname = (h.gpu && h.gpu.name) || (dev && dev.type === "cuda" ? dev.name : "");
-    setState("#dm-gpu", gname ? "ok" : "bad");
-    setText("#dm-gpu-t", gname ? `${shortGpu(gname)}${H.cu && H.cu.rate ? ` · ${H.cu.rate} CU/h` : ""}` : t("tipGpuNone"));
+    const g = st.gpu || (h.gpu || {});
+    setState("#dm-gpu", gname ? (busy() ? "run" : "ok") : "bad");
+    setText("#dm-gpu-t", gname ? `${shortGpu(gname)}${g.util != null ? ` · ${Math.round(g.util)}%` : ""}${g.temp_c != null ? ` · ${Math.round(g.temp_c)}°C` : ""}${H.cu && H.cu.rate ? ` · ${H.cu.rate} CU/h` : ""}` : t("tipGpuNone"));
     const bar = (id, frac, label) => {
       const el = $(id + "-bar"), w = `${(Math.max(0, Math.min(1, frac || 0)) * 100).toFixed(1)}%`;
       if (el.style.width !== w) el.style.width = w;
       el.parentElement.classList.toggle("warn", frac >= 0.75 && frac < 0.9); el.parentElement.classList.toggle("crit", frac >= 0.9);
       setText(id, label);
     };
-    if (dev && dev.vram_total) { const u = dev.vram_total - (dev.vram_free || 0); bar("#dm-vram", u / dev.vram_total, `${R.gb(u)} / ${R.gb(dev.vram_total)} GB`); } else bar("#dm-vram", 0, "–");
+    if (g.util != null) bar("#dm-gload", g.util / 100, `${Math.round(g.util)}%`); else bar("#dm-gload", 0, "–");
+    if (g.mem_total) bar("#dm-vram", g.mem_used / g.mem_total, `${R.gb(g.mem_used)} / ${R.gb(g.mem_total)} GB`);
+    else if (dev && dev.vram_total) { const u = dev.vram_total - (dev.vram_free || 0); bar("#dm-vram", u / dev.vram_total, `${R.gb(u)} / ${R.gb(dev.vram_total)} GB`); } else bar("#dm-vram", 0, "–");
+    const hist = st.history || [];
+    spark("#sp-gload", hist.map((x) => x[1])); spark("#sp-vram", hist.map((x) => x[2]));
+    spark("#sp-ram", hist.map((x) => x[3])); spark("#sp-disk", hist.map((x) => x[4]));
     if (st.ram && st.ram.total) { const u = st.ram.total - st.ram.free; bar("#dm-ram", u / st.ram.total, `${R.gb(u)} / ${R.gb(st.ram.total)} GB`); } else bar("#dm-ram", 0, "–");
     if (st.disk && st.disk.total) bar("#dm-disk", st.disk.used / st.disk.total, `${R.gb(st.disk.free)} GB free`); else bar("#dm-disk", 0, "–");
     if (st.drive && st.drive.total) bar("#dm-gdrive", st.drive.used / st.drive.total, `${R.gb(st.drive.free)} GB free`); else bar("#dm-gdrive", 0, "–");
+  }
+
+  /** Tiny 0-100 % line (12 minutes of 5 s samples); gaps where a value is missing. */
+  function spark(sel, data) {
+    const svg = $(sel); if (!svg) return;
+    const W = 120, Hh = 26, n = Math.max(2, data.length);
+    let d = "", pen = false, last = null;
+    data.forEach((v, i) => {
+      if (v == null) { pen = false; return; }
+      const x = (i * W) / (n - 1), y = Hh - 2 - (Math.max(0, Math.min(100, v)) / 100) * (Hh - 4);
+      d += `${pen ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; pen = true; last = [x, y];
+    });
+    const html = d ? `<path d="${d}" class="sp-line" vector-effect="non-scaling-stroke"/>${last ? `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2" class="sp-dot"/>` : ""}`
+      : `<line x1="0" x2="${W}" y1="${Hh - 2}" y2="${Hh - 2}" class="sp-empty" vector-effect="non-scaling-stroke"/>`;
+    if (svg.innerHTML !== html) svg.innerHTML = html;
   }
 
   /** Two studios feeding one pool: lines pulse for the project that is running now. */
@@ -290,7 +334,7 @@
     };
     $("#pool-svg").innerHTML = `${node(MUSIC, 70, "s-music")}${node(COMFY, 350, "s-comfy")}
       <g class="pool-core" data-tip="${esc(t("cuPool"))} · ${bal.toFixed(2)} CU">
-        <circle cx="210" cy="110" r="44"/><circle cx="210" cy="110" r="52" class="ring"/>
+        <circle cx="210" cy="110" r="44"/><circle cx="210" cy="110" r="52" class="pc-ring"/>
         <text x="210" y="112" class="pc-num">${bal >= 1000 ? bal.toFixed(0) : bal.toFixed(1)}</text>
         <text x="210" y="128" class="pc-lbl">CU</text>
         <text x="210" y="184" class="pc-lbl">${esc(t("cuPool"))}</text>
