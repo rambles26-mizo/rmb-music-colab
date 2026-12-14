@@ -1,36 +1,52 @@
 # BUILD STATUS
 
-**Status:** 🟡 IN_PROGRESS (revised spec: additions on top of the completed build below)
-**Task:** Dark glassmorphism refresh · Shared Colab CU ledger (with rmb-video-colab) · Top HUD · Full-page Dashboard
-**Started / finished:** 2026-12-14
-**Commit:** [`5284666`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5284666)
+**Status:** 🟢 COMPLETED
+**Task:** Dark glassmorphism refresh · Shared Colab CU ledger (with rmb-video-colab) · Top HUD · Full-page Dashboard (incl. revised spec)
+**Finished:** 2026-12-14
+**Latest commit:** [`5c238dd`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5c238dd) (first build: [`5284666`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5284666))
 
-## In progress (revised spec)
-- [ ] Small dot on the Dashboard tab while a song renders
-- [ ] GPU % load in the GPU tooltip; ~CU/hr rate next to the CU badge
-- [ ] Sparklines on the VRAM / RAM / Colab disk meters; Session Burn figure; colab.research.google.com link
-- [ ] Own review: RAM / VRAM stability on T4 / L4 and UX improvements
-- [ ] Colab update steps in this file
+## How to update in Colab
+1. Open `ace_music_studio.ipynb` in Colab. If the studio is running, stop **cell 6** (■).
+2. Run **cell 3**, which pulls the latest code from GitHub.
+3. Run **cell 6** again and open the new studio link.
+4. In an already open studio tab, hard-refresh with **Ctrl + Shift + R** (⌘ + Shift + R on Mac).
+5. On a fresh runtime, run cells **1 → 6** in order. The model stays on Drive, so this takes about a minute after the first time.
 
-## Checklist (first build)
-- [x] Shared ledger at `MyDrive/ComfyUI/colab_cu_ledger.json`, created at 387.08 CU if missing. `cu_ledger.py` is a byte-for-byte copy of `rmb-video-colab/studio/cu_ledger.py`, so the JSON fields match exactly.
-- [x] Backend: GPU from `nvidia-smi` (T4 1.2 · L4 1.8 · A100 6.0 CU/hr). Deducts every 60 s with an atomic write and a lock file, as project `"Ace Music Flash"`.
-- [x] API: `GET/POST /api/cu` (summary, set balance, +200 top-up) and `GET /api/hud` (throughput, Drive / ComfyUI / GPU health, CU).
-- [x] Top HUD:
-  - Studio / Dashboard tabs
-  - Drive · ComfyUI · Gemini · GPU lights with tooltips
-  - 150 ms tabular-digit ticker (it/s while rendering, MB/s while saving, dim 0.0 KB/s when idle)
-  - CU badge with a popover
-- [x] Dashboard:
-  - hero with remaining CU, T4 / L4 runway and the shared-pool diagram
-  - health matrix with VRAM / RAM / Disk / Drive meters and session burn
-  - rounded donut (Ace Music Flash vs ComfyUI) and 7-day rounded bars
-- [x] Glass theme (new default), with Punk and Light kept
-- [x] Tests:
-  - `tests/test_cu_ledger.py`: 14 checks
-  - browser test of the HUD, popover, Dashboard, TH/EN, themes and mobile, with no console errors
-- [x] README and push to main
+The CU ledger needs nothing extra. It uses `/content/drive/MyDrive/ComfyUI/colab_cu_ledger.json`, the same file as rmb-video-colab, and creates it at 387.08 CU if it is missing.
+
+## What was built
+### 1. Shared CU ledger (same as rmb-video-colab)
+- [x] `cu_ledger.py` is a byte-for-byte copy of `rmb-video-colab/studio/cu_ledger.py`, so the JSON fields match everywhere.
+- [x] GPU from `nvidia-smi` (T4 1.2 · L4 1.8 · A100 6.0 CU/hr). Deducts every 60 s with an atomic write and a lock file, as project `"Ace Music Flash"`. A restart never charges the same time twice.
+- [x] `GET/POST /api/cu` (summary, set balance, +200 top-up) and `GET /api/hud`.
+
+### 2. Top HUD (every page)
+- [x] Studio / Dashboard tabs, with a blinking dot while a song renders
+- [x] Drive · ComfyUI · Gemini · GPU lights with tooltips; GPU shows T4 / L4 with load %, VRAM and temperature
+- [x] 150 ms tabular-digit ticker: `⚡ it/s · mm:ss.s` while rendering, `⇅ MB/s` while saving, with ▲▼ arrows; dim `0.0 KB/s` when idle
+- [x] `⚡ 387.08 CU | ~1.2/hr` badge with a popover to set the balance, +200 CU and a Colab link
+
+### 3. Full-page Dashboard
+- [x] Hero: remaining CU large and centred, T4 / L4 runway, shared-pool diagram (Ace Music Flash ↔ pool ↔ ComfyUI)
+- [x] Health matrix, GPU load / VRAM / RAM / Colab disk meters with 12-minute sparklines, Drive meter, Free GPU / RAM
+- [x] Session Burn, Adjust balance, +200 CU, link to https://colab.research.google.com
+- [x] Rounded donut (Ace Music Flash vs ComfyUI) and 7-day rounded bars with hover details and a table view
+- [x] New default Glass theme (dark, minimal, frosted); Punk and Light kept
+
+### 4. Own review: RAM / VRAM and UX
+- [x] **OOM recovery:** a CUDA out-of-memory failure makes ComfyUI unload the model and clear its cache before the next job, so the next renders don't fail too. The error explains what to try.
+- [x] **RAM guard:** host RAM ≥ 90 % while idle frees ComfyUI's node cache (the model stays loaded, 5-minute cooldown, between jobs only), and the page tells you once.
+- [x] **Telemetry is cheap:** throughput comes from `/proc` (no new packages), `nvidia-smi` runs every 3 s, the Dashboard only draws while it is open, and polling pauses in background tabs.
+- [x] **Low-CU reminder** below 20 CU with T4 hours left; `Alt + D` switches views; the open view survives a reload.
+- [x] **Fix:** the ticker no longer shows a bogus it/s for a moment when a render starts.
+
+## Tests
+- `python tests/test_cu_ledger.py`: 14 checks pass (the same checks as rmb-video-colab).
+- Browser test against stand-ins for ComfyUI, Drive and nvidia-smi:
+  - status lights, tooltips, ticker during a render and idle, tab dot
+  - CU set / +200, the Dashboard in EN / TH and in the three themes, and a 390 px phone layout
+  - no console errors
 
 ## Notes
-- Colab has no API for the real CU balance. The ledger is an estimate from VM uptime × GPU rate; set it to match Colab → Resources from the badge.
+- Colab has no API for the real CU balance, so the ledger estimates it from VM uptime × GPU rate. Set it to match Colab → Resources from the badge.
 - The Gemini light reflects the key saved in the browser for the AI Composer. The key never goes to the server.
