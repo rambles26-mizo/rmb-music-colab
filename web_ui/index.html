@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="punk">
+<html lang="en" data-theme="glass">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#09090D">
+  <meta name="theme-color" content="#07080D">
   <title>RMB // ACE MUSIC FLASH</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2309090D'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23FF2A85' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300F0FF'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem("rmb.theme2") || "punk"; } catch (e) {}
+    try { document.documentElement.dataset.theme = localStorage.getItem("rmb.theme3") || "glass"; } catch (e) { document.documentElement.dataset.theme = "glass"; }
   </script>
 </head>
 <body>
@@ -22,11 +22,42 @@
       <span class="brand-text">RMB <i>//</i> ACE MUSIC FLASH</span>
     </div>
 
+    <nav class="viewtabs" id="view-tabs" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-view="studio" class="on">Studio</button>
+      <button type="button" role="tab" data-view="dashboard">Dashboard</button>
+    </nav>
+
     <button class="status-pill" id="status-pill" type="button" data-i18n-title="statusTip" title="Open monitor & live log">
       <span class="led" id="status-led"></span>
       <span class="status-text" id="status-text">…</span>
       <span class="status-gpu" id="status-gpu"></span>
     </button>
+
+    <div class="hud" id="hud">
+      <div class="sdots" aria-label="System status">
+        <span class="sdot" id="sd-drive" data-state="off" tabindex="0" data-tip="Google Drive"><i class="dot"></i><span>Drive</span></span>
+        <span class="sdot" id="sd-comfy" data-state="off" tabindex="0" data-tip="ComfyUI"><i class="dot"></i><span>ComfyUI</span></span>
+        <button class="sdot gm-mini" id="gm-mini" type="button" data-state="none" data-tip="Gemini"><i class="dot"></i><span>Gemini</span></button>
+        <span class="sdot" id="sd-gpu" data-state="off" tabindex="0" data-tip="GPU"><i class="dot"></i><span id="sd-gpu-name">GPU</span></span>
+      </div>
+      <span class="ticker idle" id="ticker" data-tip="Live throughput">
+        <i class="arr up" aria-hidden="true">▲</i><i class="arr down" aria-hidden="true">▼</i>
+        <b id="tk-icon">⇅</b><b id="tk-val">0.0</b><small id="tk-unit">KB/s</small><span id="tk-extra"></span>
+      </span>
+      <div class="cu-wrap">
+        <button class="cu-badge" id="cu-badge" type="button" aria-haspopup="dialog" aria-expanded="false" data-tip="Compute Units left">⚡ <b id="cu-val">---.--</b> <small>CU</small></button>
+        <div class="cu-pop" id="cu-pop" role="dialog" aria-label="Compute Units" hidden>
+          <div class="cu-pop-head"><b data-i18n="cuLedger">Shared CU ledger</b><button type="button" class="x" id="cu-close" aria-label="Close">✕</button></div>
+          <div class="kv"><span data-i18n="cuRateNow">Rate now</span><b class="mono" id="cp-rate">–</b></div>
+          <div class="kv"><span data-i18n="cuSession">Used this session</span><b class="mono" id="cp-session">–</b></div>
+          <label class="label" for="cp-set" data-i18n="cuSetHint">Match the balance on Colab → Resources</label>
+          <div class="cu-row"><input id="cp-set" type="number" step="0.01" min="0" max="100000" inputmode="decimal" placeholder="387.08"><button type="button" class="btn btn-sm btn-primary" id="cp-set-btn" data-i18n="cuSet">Set</button></div>
+          <div class="cu-row"><button type="button" class="btn btn-sm" id="cp-add" data-i18n="cuAdd">+200 CU new billing cycle</button>
+            <a class="cp-link" target="_blank" rel="noopener" href="https://colab.research.google.com/github/rambles26-mizo/rmb-music-colab/blob/main/ace_music_studio.ipynb" data-i18n-title="cuResTip" title="In Colab: Runtime → View resources">↗ Colab Resources</a></div>
+          <div class="cp-path mono" id="cp-path"></div>
+        </div>
+      </div>
+    </div>
 
     <div class="top-actions">
       <div class="switch2" id="lang-switch" role="radiogroup" aria-label="Language">
@@ -34,19 +65,17 @@
         <button type="button" data-lang="en" role="radio">EN</button>
       </div>
       <div class="switch2" id="theme-switch" role="radiogroup" aria-label="Theme">
-        <button type="button" data-theme-set="punk" role="radio" data-i18n="themePunk">Neon Punk</button>
+        <button type="button" data-theme-set="glass" role="radio" data-i18n="themeGlass">Glass</button>
+        <button type="button" data-theme-set="punk" role="radio" data-i18n="themePunk">Punk</button>
         <button type="button" data-theme-set="light" role="radio" data-i18n="themeLight">Light</button>
       </div>
-      <button class="gm-mini" id="gm-mini" type="button" data-state="none" data-i18n-title="gmMiniTip" title="Gemini AI Composer">
-        <i class="dot"></i><span>Gemini</span>
-      </button>
       <button class="btn btn-ghost" id="monitor-btn" type="button" aria-controls="monitor" aria-expanded="false">
         <span class="led led-mini" id="monitor-led"></span><span data-i18n="monitor">Monitor &amp; Log</span>
       </button>
     </div>
   </header>
 
-  <main class="studio">
+  <main class="studio" id="studio">
     <!-- ======================= LEFT: SONG BUILDER ======================= -->
     <form class="col col-builder" id="builder" autocomplete="off" novalidate>
       <section class="card builder-card" id="builder-card">
@@ -399,6 +428,73 @@
     </div>
   </main>
 
+  <!-- ======================= DASHBOARD (full-page infographic) ======================= -->
+  <main class="dash" id="dashboard" hidden>
+    <section class="dash-hero glass-card">
+      <div class="hero-main">
+        <div class="eyebrow" data-i18n="cuRemaining">Remaining compute units</div>
+        <div class="hero-num"><span id="d-cu">---.--</span><small>CU</small></div>
+        <div class="hero-sub" id="d-cu-sub">–</div>
+        <div class="runway">
+          <div class="rw"><span class="rw-gpu">T4</span><b class="mono" id="d-rw-t4">–</b><small id="d-rw-t4-rate">1.2 CU/h</small></div>
+          <div class="rw"><span class="rw-gpu">L4</span><b class="mono" id="d-rw-l4">–</b><small id="d-rw-l4-rate">1.8 CU/h</small></div>
+        </div>
+      </div>
+      <figure class="pool" aria-labelledby="pool-cap">
+        <svg id="pool-svg" viewBox="0 0 420 220" role="img" aria-label="Shared CU pool"></svg>
+        <figcaption id="pool-cap" class="hint" data-i18n="poolCap">One ledger on Google Drive, shared by both studios.</figcaption>
+      </figure>
+    </section>
+
+    <section class="dash-grid">
+      <div class="glass-card status-matrix">
+        <div class="card-head"><h2 data-i18n="sysHealth">System health</h2><span class="node-hint" id="d-updated"></span></div>
+        <div class="sm-grid">
+          <div class="sm-tile" id="dm-drive" data-state="off"><i class="dot"></i><div><b>Google Drive</b><span class="sm-detail" id="dm-drive-t">–</span></div></div>
+          <div class="sm-tile" id="dm-comfy" data-state="off"><i class="dot"></i><div><b>ComfyUI · ACE</b><span class="sm-detail" id="dm-comfy-t">–</span></div></div>
+          <div class="sm-tile" id="dm-gemini" data-state="none"><i class="dot"></i><div><b>Gemini</b><span class="sm-detail" id="dm-gemini-t">–</span></div></div>
+          <div class="sm-tile" id="dm-gpu" data-state="off"><i class="dot"></i><div><b>GPU</b><span class="sm-detail" id="dm-gpu-t">–</span></div></div>
+        </div>
+        <div class="meters">
+          <div class="meter"><div class="meter-top"><span>VRAM</span><b class="mono" id="dm-vram">–</b></div><div class="bar"><i id="dm-vram-bar"></i></div></div>
+          <div class="meter"><div class="meter-top"><span>RAM</span><b class="mono" id="dm-ram">–</b></div><div class="bar"><i id="dm-ram-bar"></i></div></div>
+          <div class="meter"><div class="meter-top"><span data-i18n="colabDisk">Colab disk</span><b class="mono" id="dm-disk">–</b></div><div class="bar"><i id="dm-disk-bar"></i></div></div>
+          <div class="meter"><div class="meter-top"><span>Google Drive</span><b class="mono" id="dm-gdrive">–</b></div><div class="bar"><i id="dm-gdrive-bar"></i></div></div>
+        </div>
+      </div>
+
+      <div class="glass-card burn">
+        <div class="card-head"><h2 data-i18n="cuBurn">This session</h2></div>
+        <div class="burn-grid">
+          <div class="stat"><span data-i18n="cuRate">Burn rate</span><b class="mono" id="db-rate">–</b></div>
+          <div class="stat"><span data-i18n="cuSession">Used this session</span><b class="mono" id="db-session">–</b></div>
+          <div class="stat"><span data-i18n="cuUptime">Runtime on</span><b class="mono" id="db-hours">–</b></div>
+          <div class="stat"><span data-i18n="cuLeftHere">Left at this rate</span><b class="mono" id="db-left">–</b></div>
+        </div>
+        <div class="burn-actions">
+          <button type="button" class="btn" id="db-adjust" data-i18n="cuAdjust">Adjust balance</button>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://colab.research.google.com/github/rambles26-mizo/rmb-music-colab/blob/main/ace_music_studio.ipynb">↗ Colab Resources</a>
+        </div>
+        <p class="hint" data-i18n="cuNote">Colab has no API for the real balance, so this is an estimate from GPU time. Set it to match Colab → Resources now and then.</p>
+      </div>
+
+      <div class="glass-card chart-card">
+        <div class="card-head"><h2 data-i18n="cuShare">CU used by project</h2><span class="node-hint" data-i18n="allTime">all time</span></div>
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="CU used by project"></svg>
+          <div class="donut-center"><b class="mono" id="donut-total">0</b><small>CU</small></div>
+        </div>
+        <ul class="legend" id="donut-legend"></ul>
+      </div>
+
+      <div class="glass-card chart-card chart-wide">
+        <div class="card-head"><h2 data-i18n="cuDaily">CU per day · last 7 days</h2><ul class="legend inline" id="bars-legend"></ul></div>
+        <svg id="bars" class="bars" viewBox="0 0 640 240" role="img" aria-label="CU per day"></svg>
+        <details class="table-view"><summary data-i18n="showTable">Show as table</summary><table id="bars-table"></table></details>
+      </div>
+    </section>
+  </main>
+
   <!-- ======================= MONITOR & LIVE LOG DRAWER ======================= -->
   <aside class="drawer" id="monitor" aria-hidden="true">
     <div class="drawer-head">
@@ -437,6 +533,8 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
   <audio id="audio" preload="metadata"></audio>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
   <script src="app.js"></script>
+  <script src="hud.js"></script>
 </body>
 </html>

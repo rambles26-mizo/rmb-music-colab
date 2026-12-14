@@ -19,6 +19,9 @@ Configuration is done with environment variables (all optional):
     RMB_CHECKPOINT       ace_music_v1_flash_int8_convrot.safetensors
     RMB_HOST / RMB_PORT  0.0.0.0 / 8000
     RMB_IDLE_FREE        seconds of idle queue before ComfyUI is asked to free GPU / RAM (0 = off, default 900)
+    RMB_CU_LEDGER        shared Colab CU ledger, default /content/drive/MyDrive/ComfyUI/colab_cu_ledger.json
+                         (the same file rmb-video-colab uses; RMB_CU=0 turns CU tracking off)
+    RMB_TZ               time zone for the ledger's daily totals (default Asia/Bangkok)
 """
 
 from __future__ import annotations
@@ -50,6 +53,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from cu_ledger import CULedger
+
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
@@ -70,6 +75,9 @@ WEB_DIR = BASE_DIR / "web_ui"
 POLL_SECONDS = float(os.environ.get("RMB_POLL_SECONDS", "2"))
 JOB_TIMEOUT_SECONDS = float(os.environ.get("RMB_JOB_TIMEOUT", str(60 * 60)))
 IDLE_FREE_SECONDS = float(os.environ.get("RMB_IDLE_FREE", "900"))
+CU_PROJECT = "Ace Music Flash"
+CU_ENABLED = os.environ.get("RMB_CU", "1") != "0"
+CU_LEDGER_PATH = os.environ.get("RMB_CU_LEDGER") or str(DRIVE_ROOT / "colab_cu_ledger.json")
 PROGRESS_RELAY_INTERVAL = 0.2   # at most ~5 progress messages per node per second reach the browser
 LOG_LINE_MAX = 1200             # characters; longer log lines are cut
 
@@ -766,6 +774,98 @@ async def idle_free_loop() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Shared CU ledger, I/O throughput and Drive health (top HUD + Dashboard)
+# --------------------------------------------------------------------------- #
+cu = CULedger(CU_PROJECT, path=CU_LEDGER_PATH)
+_cu_read_at = 0.0
+
+
+def _disk_rw() -> tuple[int, int]:
+    rd = wr = 0
+    try:
+        whole = set(os.listdir("/sys/block"))
+        with open("/proc/diskstats", encoding="utf-8") as fh:
+            for line in fh:
+                f = line.split()
+                if len(f) >= 10 and f[2] in whole and not f[2].startswith(("loop", "ram", "zram")):
+                    rd += int(f[5]) * 512
+                    wr += int(f[9]) * 512
+    except (OSError, ValueError):
+        pass
+    return rd, wr
+
+
+def _net_rx_tx() -> tuple[int, int]:
+    rx = tx = 0
+    try:
+        with open("/proc/net/dev", encoding="utf-8") as fh:
+            for line in fh.readlines()[2:]:
+                name, data = line.split(":", 1)
+                if name.strip() == "lo":
+                    continue
+                f = data.split()
+                rx += int(f[0])
+                tx += int(f[8])
+    except (OSError, ValueError, IndexError):
+        pass
+    return rx, tx
+
+
+io_rates: dict[str, Any] = {"read_bps": 0.0, "write_bps": 0.0, "net_rx_bps": 0.0, "net_tx_bps": 0.0, "at": None}
+drive_state: dict[str, Any] = {"mounted": False, "ok": False, "latency_ms": None, "at": None}
+comfy_state: dict[str, Any] = {"online": False, "at": None}
+
+
+def _probe_drive() -> dict[str, Any]:
+    """Mounted, answering and writable? Timed with a stat + listdir of the ComfyUI folder."""
+    mounted = (DRIVE_MOUNT / "MyDrive").is_dir() or DRIVE_ROOT.is_dir()
+    if not mounted:
+        return {"mounted": False, "ok": False, "latency_ms": None, "at": time.time()}
+    t0 = time.perf_counter()
+    try:
+        os.stat(DRIVE_ROOT)
+        os.listdir(DRIVE_ROOT)
+        ok = os.access(DRIVE_ROOT, os.W_OK)
+    except OSError:
+        ok = False
+    ms = round((time.perf_counter() - t0) * 1000, 1)
+    info = disk_info(DRIVE_MOUNT if DRIVE_MOUNT.exists() else DRIVE_ROOT) or {}
+    return {"mounted": True, "ok": ok and ms < 3000, "latency_ms": ms, "at": time.time(),
+            "free": info.get("free"), "total": info.get("total"), "path": str(DRIVE_ROOT)}
+
+
+async def telemetry_loop() -> None:
+    """1 s samples of disk + network throughput (from /proc, no extra packages); Drive probe every 10 s."""
+    prev = (time.time(), *_disk_rw(), *_net_rx_tx())
+    n = 0
+    while True:
+        await asyncio.sleep(1.0)
+        now, rd, wr = time.time(), *_disk_rw()
+        rx, tx = _net_rx_tx()
+        dt = max(1e-3, now - prev[0])
+        io_rates.update(read_bps=max(0.0, (rd - prev[1]) / dt), write_bps=max(0.0, (wr - prev[2]) / dt),
+                        net_rx_bps=max(0.0, (rx - prev[3]) / dt), net_tx_bps=max(0.0, (tx - prev[4]) / dt), at=now)
+        prev = (now, rd, wr, rx, tx)
+        if n % 10 == 0:
+            try:
+                drive_state.update(await asyncio.wait_for(asyncio.to_thread(_probe_drive), 8))
+            except asyncio.TimeoutError:
+                drive_state.update(ok=False, latency_ms=8000, at=time.time())
+        n += 1
+
+
+async def cu_summary(force: bool = False) -> dict[str, Any]:
+    """Ledger summary; the shared file is re-read at most every 10 s (the other project may have written it)."""
+    global _cu_read_at
+    if not CU_ENABLED:
+        return {"enabled": False}
+    if force or time.time() - _cu_read_at > 10:
+        await asyncio.to_thread(cu.refresh)
+        _cu_read_at = time.time()
+    return {"enabled": True, **cu.summary()}
+
+
+# --------------------------------------------------------------------------- #
 # App
 # --------------------------------------------------------------------------- #
 @asynccontextmanager
@@ -780,9 +880,15 @@ async def lifespan(_: FastAPI):
     log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, VIDEO_DIR)
     pump = asyncio.create_task(comfy_log_pump())
     idler = asyncio.create_task(idle_free_loop())
+    tele = asyncio.create_task(telemetry_loop())
+    if CU_ENABLED:
+        cu.start()                       # deducts every 60 s in a background thread (atomic write + lock file)
+        log.info("CU ledger: %s (project %r)", cu.path, CU_PROJECT)
     yield
+    cu.stop()
     pump.cancel()
     idler.cancel()
+    tele.cancel()
     await http.close()
 
 
@@ -896,6 +1002,9 @@ async def stats() -> dict[str, Any]:
         out.update(comfy=True, devices=s.get("devices", []), system=s.get("system", {}))
     except Exception as exc:
         out["error"] = str(exc)
+    comfy_state.update(online=out["comfy"], at=time.time())
+    out["io"] = io_rates
+    out["drive_health"] = drive_state
     sysinfo = out.get("system") or {}
     ram = {"total": sysinfo["ram_total"], "free": sysinfo.get("ram_free", 0)} if sysinfo.get("ram_total") else host_ram()
     out["ram"] = ram
@@ -908,6 +1017,62 @@ async def stats() -> dict[str, Any]:
     out["queue"] = {"running": sum(1 for j in jobs.jobs.values() if j["status"] in ("running", "saving")),
                     "pending": sum(1 for j in jobs.jobs.values() if j["status"] == "queued")}
     return out
+
+
+@app.get("/api/hud")
+async def hud() -> dict[str, Any]:
+    """Small, cheap payload for the always-on top HUD (polled every ~2 s)."""
+    if not comfy_state["at"] or time.time() - comfy_state["at"] > 10:
+        try:
+            await asyncio.wait_for(comfy_get("/system_stats"), 3)
+            comfy_state.update(online=True, at=time.time())
+        except Exception:
+            comfy_state.update(online=False, at=time.time())
+    cu_info: dict[str, Any] = {"enabled": False}
+    if CU_ENABLED:
+        s = cu.summary()                 # cached data; the ledger thread and /api/cu refresh it
+        cu_info = {"enabled": True, "balance": s["balance"], "rate": s["rate"], "gpu_key": s["gpu_key"],
+                   "session_cu": s["session"]["cu"], "error": s["error"]}
+    running = next((j for j in jobs.jobs.values() if j["status"] in ("running", "saving")), None)
+    return {"t": time.time(), "io": io_rates, "drive": drive_state, "comfy": comfy_state,
+            "gpu": {"name": cu.gpu_name, "key": cu_info.get("gpu_key")},
+            "job": {"status": running["status"], "title": running.get("title"),
+                    "started_at": running.get("started_at") or running.get("queued_at")} if running else None,
+            "cu": cu_info}
+
+
+@app.get("/api/cu")
+async def cu_get() -> dict[str, Any]:
+    """Shared Colab CU ledger: balance, rate, session, runway, per-project totals and 7 daily totals."""
+    return await cu_summary()
+
+
+class CuRequest(BaseModel):
+    action: Literal["set", "add"]
+    balance: Optional[float] = None
+    amount: Optional[float] = None
+
+
+@app.post("/api/cu")
+async def cu_update(req: CuRequest) -> dict[str, Any]:
+    """{"action": "set", "balance": 387.08} matches Colab → Resources; {"action": "add", "amount": 200} for a new billing cycle."""
+    if not CU_ENABLED:
+        raise HTTPException(409, "CU tracking is off (RMB_CU=0)")
+    try:
+        if req.action == "set":
+            if req.balance is None:
+                raise ValueError("balance is required")
+            res = await asyncio.to_thread(cu.set_balance, req.balance)
+        else:
+            if req.amount is None:
+                raise ValueError("amount is required")
+            res = await asyncio.to_thread(cu.add, req.amount)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc) or "invalid number") from exc
+    except (OSError, TimeoutError) as exc:
+        raise HTTPException(503, f"cannot write the CU ledger: {exc}") from exc
+    log.info("CU ledger %s → %.2f CU", "set" if req.action == "set" else f"{req.amount:+g}", res["balance_saved"])
+    return {"enabled": True, **res}
 
 
 @app.get("/api/logs/stream")

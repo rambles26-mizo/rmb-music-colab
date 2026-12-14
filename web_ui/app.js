@@ -21,7 +21,7 @@
   // ================================================================== i18n
   const I18N = {
     en: {
-      statusTip: "Open Monitor & Live Log", themePunk: "Neon Punk", themeLight: "Light", monitor: "Monitor & Log",
+      statusTip: "Open Monitor & Live Log", themeGlass: "Glass", themePunk: "Punk", themeLight: "Light", monitor: "Monitor & Log",
       builder: "Song Builder", modeVocal: "Vocal + Lyrics", modeVocalSub: "sung song with your words",
       modeInst: "Instrumental / BGM", modeInstSub: "no vocals, lyrics off",
       style: "Style & sound", stylePh: "Genre, mood, instruments, vocal tone, production…", key: "Key", voice: "Voice",
@@ -77,12 +77,25 @@
       s5: "Decoding waveform", s6: "Mastering & saving to Drive", sQueue: "Waiting in queue", sStep: "step", sTokens: "tokens",
       varOf: "Variation", of: "of", skipped: "skipped",
       gmOnline: "Gemini Online", gmChecking: "Checking…", gmNoKey: "No API key", gmInvalid: "Invalid key", gmOffline: "Offline",
-      gmMiniTip: "Gemini AI Composer status: click to open", favorites: "Favorites", favEmpty: "No starred tracks yet. Tap ☆ on a track to keep it here.",
+      gmMiniTip: "Gemini AI Composer status: click to open",
+      cuLedger: "Shared CU ledger", cuRateNow: "Rate now", cuSession: "Used this session", cuSetHint: "Match the balance on Colab → Resources",
+      cuSet: "Set", cuAdd: "+200 CU new billing cycle", cuResTip: "In Colab: Runtime → View resources", cuRemaining: "Remaining compute units",
+      poolCap: "One ledger on Google Drive, shared by both studios.", sysHealth: "System health", colabDisk: "Colab disk",
+      cuBurn: "This session", cuRate: "Burn rate", cuUptime: "Runtime on", cuLeftHere: "Left at this rate", cuAdjust: "Adjust balance",
+      cuNote: "Colab has no API for the real balance, so this is an estimate from GPU time. Set it to match Colab → Resources now and then.",
+      cuShare: "CU used by project", allTime: "all time", cuDaily: "CU per day · last 7 days", showTable: "Show as table",
+      cuSaved: "Balance set to", cuAdded: "Added 200 CU · balance", cuOff: "CU tracking is off", cuNoDrive: "Ledger not reachable (is Drive mounted?)",
+      cuPool: "Shared pool", cuActive: "running now", cuIdle: "idle", cuLastSeen: "last seen", cuNoData: "No usage recorded yet",
+      hudIdle: "Idle", hudRender: "Rendering", hudSaving: "Saving to Drive", hudIo: "Disk + network throughput",
+      tipDriveOk: "Google Drive mounted · answered in", tipDriveSlow: "Google Drive is slow or read-only", tipDriveOff: "Google Drive is not mounted",
+      tipComfyOk: "ComfyUI / ACE backend online", tipComfyOff: "ComfyUI is not answering (rerun the ComfyUI cell)",
+      tipGpuNone: "No GPU found (Runtime → Change runtime type)", date: "Date", total: "Total", other: "Other",
+      hoursShort: "h", minShort: "min", daysShort: "days", updated: "updated", favorites: "Favorites", favEmpty: "No starred tracks yet. Tap ☆ on a track to keep it here.",
       star: "Star / unstar (saved on Drive)", starred: "★ Starred", unstarred: "Unstarred",
       catAll: "All", catPop: "Pop & Folk", catRock: "Rock & Metal", catElectronic: "Electronic", catUrban: "Hip-Hop & R&B", catAsia: "Asian", catInst: "Instrumental",
     },
     th: {
-      statusTip: "เปิดมอนิเตอร์และ Log สด", themePunk: "นีออนพังก์", themeLight: "สว่าง", monitor: "มอนิเตอร์ & Log",
+      statusTip: "เปิดมอนิเตอร์และ Log สด", themeGlass: "กลาส", themePunk: "นีออนพังก์", themeLight: "สว่าง", monitor: "มอนิเตอร์ & Log",
       builder: "สร้างเพลง", modeVocal: "ร้อง + เนื้อเพลง", modeVocalSub: "เพลงร้องตามเนื้อที่คุณเขียน",
       modeInst: "บรรเลง / BGM", modeInstSub: "ไม่มีเสียงร้อง ปิดเนื้อเพลง",
       style: "สไตล์และเสียง", stylePh: "แนวเพลง อารมณ์ เครื่องดนตรี โทนเสียงร้อง การมิกซ์…", key: "คีย์", voice: "เสียงร้อง",
@@ -138,7 +151,20 @@
       s5: "กำลังถอดรหัสคลื่นเสียง", s6: "มาสเตอร์และบันทึกลง Drive", sQueue: "รอคิว", sStep: "สเต็ป", sTokens: "โทเคน",
       varOf: "เวอร์ชัน", of: "จาก", skipped: "ข้าม",
       gmOnline: "Gemini ออนไลน์", gmChecking: "กำลังตรวจ…", gmNoKey: "ยังไม่มีคีย์", gmInvalid: "คีย์ไม่ถูกต้อง", gmOffline: "ออฟไลน์",
-      gmMiniTip: "สถานะ Gemini AI: คลิกเพื่อเปิด", favorites: "รายการโปรด", favEmpty: "ยังไม่มีเพลงที่ติดดาว แตะ ☆ ที่เพลงเพื่อเก็บไว้ที่นี่",
+      gmMiniTip: "สถานะ Gemini AI: คลิกเพื่อเปิด",
+      cuLedger: "บัญชี CU กลาง", cuRateNow: "เรตตอนนี้", cuSession: "ใช้ไปเซสชันนี้", cuSetHint: "ตั้งยอดให้ตรงกับหน้า Colab → Resources",
+      cuSet: "ตั้งยอด", cuAdd: "+200 CU รอบบิลใหม่", cuResTip: "ใน Colab: Runtime → View resources", cuRemaining: "Compute Units คงเหลือ",
+      poolCap: "บัญชีเดียวบน Google Drive ใช้ร่วมกันทั้งสองสตูดิโอ", sysHealth: "สุขภาพระบบ", colabDisk: "ดิสก์ Colab",
+      cuBurn: "เซสชันนี้", cuRate: "อัตราหัก", cuUptime: "เปิดเครื่องมาแล้ว", cuLeftHere: "ใช้ต่อได้ที่เรตนี้", cuAdjust: "ปรับยอด",
+      cuNote: "Colab ไม่มี API บอกยอดจริง ตัวเลขนี้ประมาณจากเวลาใช้ GPU ควรตั้งยอดให้ตรงกับหน้า Colab → Resources เป็นระยะ",
+      cuShare: "สัดส่วน CU ตามโปรเจกต์", allTime: "สะสมทั้งหมด", cuDaily: "CU รายวัน · 7 วันล่าสุด", showTable: "ดูเป็นตาราง",
+      cuSaved: "ตั้งยอดเป็น", cuAdded: "เติม 200 CU แล้ว · ยอด", cuOff: "ปิดการนับ CU อยู่", cuNoDrive: "เข้าถึงไฟล์บัญชีไม่ได้ (mount Drive แล้วหรือยัง?)",
+      cuPool: "กองกลาง", cuActive: "กำลังรัน", cuIdle: "ว่าง", cuLastSeen: "ล่าสุด", cuNoData: "ยังไม่มีการใช้งานที่บันทึกไว้",
+      hudIdle: "ว่าง", hudRender: "กำลังเรนเดอร์", hudSaving: "กำลังเซฟลง Drive", hudIo: "ความเร็วรับส่งดิสก์ + เครือข่าย",
+      tipDriveOk: "Google Drive เชื่อมต่อแล้ว · ตอบใน", tipDriveSlow: "Google Drive ตอบช้าหรือเขียนไม่ได้", tipDriveOff: "ยังไม่ได้ mount Google Drive",
+      tipComfyOk: "ComfyUI / ACE พร้อมใช้งาน", tipComfyOff: "ComfyUI ไม่ตอบ (รันเซลล์ ComfyUI ใหม่)",
+      tipGpuNone: "ไม่พบ GPU (Runtime → Change runtime type)", date: "วันที่", total: "รวม", other: "อื่น ๆ",
+      hoursShort: "ชม.", minShort: "นาที", daysShort: "วัน", updated: "อัปเดต", favorites: "รายการโปรด", favEmpty: "ยังไม่มีเพลงที่ติดดาว แตะ ☆ ที่เพลงเพื่อเก็บไว้ที่นี่",
       star: "ติดดาว / เอาดาวออก (บันทึกบน Drive)", starred: "★ ติดดาวแล้ว", unstarred: "เอาดาวออกแล้ว",
       catAll: "ทั้งหมด", catPop: "ป็อป & โฟล์ก", catRock: "ร็อก & เมทัล", catElectronic: "อิเล็กทรอนิก", catUrban: "ฮิปฮอป & R&B", catAsia: "เอเชีย", catInst: "บรรเลง",
     },
@@ -271,10 +297,10 @@
 
   // ================================================================== theme + language
   function setTheme(th) {
-    th = th === "light" ? "light" : "punk";
-    document.documentElement.dataset.theme = th; store.set("rmb.theme2", th);
+    th = ["glass", "punk", "light"].includes(th) ? th : "glass";
+    document.documentElement.dataset.theme = th; store.set("rmb.theme3", th);
     seg("#theme-switch", "themeSet", th);
-    const meta = $('meta[name="theme-color"]'); if (meta) meta.content = th === "light" ? "#ECEEF2" : "#09090D";
+    const meta = $('meta[name="theme-color"]'); if (meta) meta.content = { light: "#ECEEF2", punk: "#09090D", glass: "#07080D" }[th];
     readColors(); drawWave(); drawEqIdle();
   }
   $("#theme-switch").addEventListener("click", (e) => { const b = e.target.closest("[data-theme-set]"); if (b) setTheme(b.dataset.themeSet); });
@@ -285,6 +311,7 @@
     $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $$("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
     seg("#lang-switch", "lang", lang);
+    document.dispatchEvent(new CustomEvent("rmb:lang", { detail: lang }));
     renderPresets(); renderGmMode(); renderGmState(); sync(); renderQueue(); renderTracks(); renderMedia(); renderNow(); renderStatus(); renderMonitor(); renderLoop();
   }
   $("#lang-switch").addEventListener("click", (e) => {
@@ -556,7 +583,8 @@
     const label = { none: "gmNoKey", checking: "gmChecking", online: "gmOnline", invalid: "gmInvalid", offline: "gmOffline" }[gmState];
     ["#gm-pill", "#gm-mini"].forEach((sel) => { $(sel).dataset.state = gmState; });
     $("#gm-pill-text").textContent = t(label);
-    $("#gm-mini").title = `${t("gmMiniTip")} · ${t(label)}`;
+    $("#gm-mini").dataset.tip = `${t("gmMiniTip")} · ${t(label)}`;
+    document.dispatchEvent(new CustomEvent("rmb:gemini", { detail: { state: gmState, label: t(label) } }));
   }
   async function verifyGemini(showList = false) {
     const key = gmKey.value.trim();
@@ -587,6 +615,7 @@
   $("#gm-list").addEventListener("click", () => verifyGemini(true));
   gmKey.addEventListener("input", () => { clearTimeout(gmCheckTimer); gmCheckTimer = setTimeout(() => verifyGemini(false), 700); });
   $("#gm-mini").addEventListener("click", () => {
+    if (window.RMB && window.RMB.setView) window.RMB.setView("studio");
     $("#composer").open = true;
     const c = $("#composer"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "center" });
     if (gmState === "none") setTimeout(() => gmKey.focus(), 300);
@@ -1035,6 +1064,7 @@
         break;
       case "progress":
         if (pid) { prog(d.node, { value: d.value, max: d.max }); markJob(pid, "running"); }
+        document.dispatchEvent(new CustomEvent("rmb:progress", { detail: { node: String(d.node), value: d.value, max: d.max } }));
         break;
       case "execution_success": markJob(pid, "saving"); schedulePoll(300); break;
       case "execution_error": markJob(pid, "error", d.exception_message || "ComfyUI error"); schedulePoll(300); break;
@@ -1656,10 +1686,13 @@
     } catch { /* audio unavailable */ }
   }
 
+  // ================================================================== bridge for hud.js (top HUD + Dashboard)
+  window.RMB = { S, t, api, esc, toast, gb, store, gemini: () => gmState, lang: () => lang };
+
   // ================================================================== boot
   try { loadUi(JSON.parse(store.get("rmb.patch", "null"))); } catch { /* fresh start */ }
   if (!$("#style").value && S.preset < 0) { S.preset = 0; const p = PRESETS[0]; loadUi({ style: p.style, bpm: p.bpm, key: p.key, meter: p.meter, voice: p.voice, lang: p.lang, vocal: p.mode, preset: 0, duration: 120 }); }
-  setTheme(document.documentElement.dataset.theme || store.get("rmb.theme2", "punk"));
+  setTheme(store.get("rmb.theme3", "glass"));
   applyI18n();
   setTab("tracks");
   if (window.ResizeObserver) new ResizeObserver(() => drawWave()).observe(wave);

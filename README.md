@@ -16,7 +16,7 @@ The page has three zones.
 
 | Zone | What it does |
 |---|---|
-| **Top bar** | `RMB // ACE MUSIC FLASH`, a status pill (READY, RENDERING 42 %, QUEUED, OFFLINE or NO MODEL, plus GPU and VRAM), the **TH / EN** switch, the **Neon Punk / Light** switch and the **Monitor & Log** button. Language and theme are remembered in the browser. |
+| **Top bar (HUD)** | `RMB // ACE MUSIC FLASH`, **Studio / Dashboard** tabs, a status pill (READY, RENDERING 42 %, QUEUED, OFFLINE or NO MODEL), four status lights (**Drive · ComfyUI · Gemini · GPU**, hover for details), the live **throughput ticker**, the **⚡ CU** badge, the **TH / EN** switch, the **Glass / Punk / Light** theme switch and the **Monitor & Log** button. Language, theme and the open view are remembered. |
 | **Song Builder** (left) | Vocal + Lyrics / Instrumental switch (Instrumental really disables the lyric box and tags, and sends no lyrics), style box with genre presets, one row for BPM, Key, Voice, Language and **Lock to plan**, a live preview of the caption, the lyric editor with `[Intro] [Verse] [Pre-Chorus] [Chorus] [Bridge] [Outro]` tag chips, the collapsible **Gemini AI Composer**, duration chips 30 / 60 / 120 / 180 s or **Custom** (15–600 s), Variations 1–4, a collapsed **Advanced** panel (seed, keep seed, steps, CFG, sampler, scheduler, structure, meter, format, temperatures, reset to official defaults) and the **GENERATE TRACK** button. |
 | **Turntable deck** (right) | A neon vinyl that spins while playing, keeps its angle on pause, returns to 0° on stop and pulses with the bass. The centre label shows the title and BPM. During a render, a progress ring around the disc shows the live step percentage. Below it are real-time EQ bars from the Web Audio `AnalyserNode` (cyan to magenta, 60 fps), a seekable waveform (click or drag), play / pause / stop / previous / next, loop (off, all, one), volume and speed. Variations from one Generate press appear as **v1 v2 …** chips that switch track and keep the playhead, for quick A/B. |
 | **Tabs** (right) | **Generated Tracks**: Play, Download, **Reuse prompt & seed** (puts the exact settings and seed back into the Song Builder), 🎬 **Send to Video Studio** and Delete (tap twice). **Queue**: every render with its stage, a progress bar, Cancel, Play and Reuse, plus *Stop current render*. **Shared Drive Media**: audio, video and images from `RMB_Music_Output` and `RMB_Video_Source`, with a preview. |
@@ -49,6 +49,38 @@ Your own presets sit after them: **+ Save preset** stores style, BPM, key, meter
 **Favorites:** ☆ on a track stars it (amber ★). **All | ★ Favorites (N)** next to search shows only starred tracks. Stars are stored on Drive in `RMB_Music_Output/.favorites.json`, so they survive Colab restarts and show up in any browser.
 
 **Mastering** (Advanced): *Clean ending* (on by default) trims the silent tail (below −45 dB, keeping 0.6 s of natural decay) and fades the last 1.5 s; *Loudness normalize* runs ffmpeg `loudnorm` to −14 LUFS / −1 dBTP. Both run once on disk after the render, in the same pass as the FLAC → WAV conversion.
+
+### Top HUD, shared CU ledger and Dashboard
+
+**Theme.** *Glass* (the default) is a dark, minimal glassmorphism look: frosted, translucent cards over a quiet aurora background. Blur is only used on the sticky header, popovers and the drawer, so it stays cheap to draw. *Punk* (the earlier Dark Neon Punk) and *Light* are still in the switch.
+
+**Status lights.** Lime means OK, cyan blinking means working, amber means slow or checking, red means down, and grey means not set up.
+
+| Light | Source |
+|---|---|
+| Drive | the server checks `MyDrive/ComfyUI` every 10 s (mounted, answering, writable, latency) |
+| ComfyUI | ComfyUI's `/system_stats` on the server side |
+| Gemini | the composer's key check (the key stays in your browser; the server never sees it) |
+| GPU | `nvidia-smi` model, shown as T4 / L4 / A100; amber above 92 % VRAM |
+
+**Live ticker.** It updates every 150 ms with tabular digits, so the numbers don't jitter.
+- While a song renders it shows the real token / step rate from ComfyUI's progress events with the job clock, e.g. `⚡ 2.40 it/s · 00:08.6`.
+- While saving to Drive or downloading it shows real disk + network throughput, e.g. `⇅ 16.2 MB/s`, with blinking ▲▼ arrows. This is sampled once a second from `/proc` and eased between samples.
+- Otherwise it rests dimmed at `0.0 KB/s`.
+
+**Shared CU ledger.** It is the same file as in [rmb-video-colab](https://github.com/rambles26-mizo/rmb-video-colab): `MyDrive/ComfyUI/colab_cu_ledger.json`, created at **387.08 CU** if it is missing.
+- `cu_ledger.py` is a byte-for-byte copy of `rmb-video-colab/studio/cu_ledger.py`, so the JSON fields always match.
+- This studio writes as project **"Ace Music Flash"** and the video studio as **"ComfyUI"**.
+- Every 60 s the server charges the time the Colab VM has been up at the GPU's rate: **T4 1.2, L4 1.8, A100 6.0 CU/h** (CPU 0.08; the rates live in the file's `rates`).
+- Writes are atomic (temp file + `os.replace`) under a `.lock` file. Restarting the studio, or running both studios on one VM, never charges the same time twice, because the session key is the VM's `boot_id`.
+- Colab has no API for the real balance, so this is an estimate. Click the **⚡ CU** badge to set it to the number on Colab → Resources, or press **+200 CU** for a new billing cycle.
+
+**Dashboard** (tab, or `Alt + D`):
+- A hero with the remaining CU, live runway for T4 and L4, and a diagram of both studios feeding the one shared pool. A line moves while that project is running.
+- A health matrix for Drive, ComfyUI, Gemini and GPU, with VRAM, RAM, Colab disk and Drive meters.
+- This session's burn rate, CU used, uptime and time left.
+- A rounded donut of CU used by Ace Music Flash vs ComfyUI.
+- Rounded bars of CU per day for the last 7 days (Asia/Bangkok days; hover a day for its numbers, or open *Show as table*).
 
 ### Natural endings (why songs stopped at exactly 1:00 or 2:00)
 
@@ -138,6 +170,7 @@ MyDrive/ComfyUI/
 | `MyDrive/ComfyUI/RMB_Music_Source/ace_music_v1_flash_int8_convrot.safetensors` | The model (6.92 GB, downloaded once, symlinked into `ComfyUI/models/checkpoints/`) |
 | `MyDrive/ComfyUI/RMB_Music_Output/` | Each song as `YYYYMMDD-HHMMSS_<title>_<seed>.<mp3/flac/opus/wav>` plus a `.json` with caption, lyrics, seed, length and the full Song Builder state (used by *Reuse prompt & seed*) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.favorites.json` | Starred track file names (`{"favorites": [...]}`) |
+| `MyDrive/ComfyUI/colab_cu_ledger.json` | Shared Colab CU ledger used by this studio and rmb-video-colab (balance, rates, per-project totals, daily totals, sessions, events) |
 | `MyDrive/ComfyUI/RMB_Music_Output/.trash/` | Songs you delete in the studio (empty it yourself in Drive) |
 
 ## Audio-to-audio: what's possible (checked in ComfyUI's source, 2026-12-13)
@@ -221,13 +254,16 @@ Lyrics:
 | GET | `/api/library/{name}/peaks` | 600-point waveform overview (computed once with ffmpeg, cached in the `.json`) |
 | POST | `/api/free` | Ask ComfyUI to free its cache and unload the model when idle (`{"unload": false}` keeps the model) |
 | PATCH / DELETE | `/api/library/{name}` | Rename (`{"title": ...}`) / move to `.trash` |
+| GET | `/api/hud` | Small payload for the top HUD: disk / network throughput, Drive and ComfyUI health, GPU, CU balance and rate |
+| GET | `/api/cu` | Shared CU ledger summary: balance, rate, session, T4 / L4 / A100 runway, per-project totals, last 7 days |
+| POST | `/api/cu` | `{"action": "set", "balance": 387.08}` or `{"action": "add", "amount": 200}` |
 | WS | `/ws?clientId=...` | Relay of ComfyUI's websocket (progress events) |
 
 Songs are copied to Drive by the server itself, so they are saved even if you close the browser mid-generation.
 
 Also: `GET /api/stats` (GPU, RAM, Drive, disk, queue), `GET /api/logs/stream` (Server-Sent Events) and `GET /api/logs`, `POST /api/library/{name}/send-to-video`, `GET /api/media` and `GET /api/media/file?root=music|video&path=…`.
 
-Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VIDEO_DIR`, `RMB_DRIVE_MOUNT`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_IDLE_FREE` (seconds, default 900, 0 = off), `RMB_HOST`, `RMB_PORT`.
+Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VIDEO_DIR`, `RMB_DRIVE_MOUNT`, `RMB_WORKFLOW`, `RMB_CHECKPOINT`, `RMB_POLL_SECONDS`, `RMB_JOB_TIMEOUT`, `RMB_IDLE_FREE` (seconds, default 900, 0 = off), `RMB_CU_LEDGER` (default `<RMB_DRIVE_ROOT>/colab_cu_ledger.json`), `RMB_CU` (`0` turns CU tracking off, e.g. on your own GPU), `RMB_TZ` (default `Asia/Bangkok`), `RMB_HOST`, `RMB_PORT`.
 
 ## Run locally (own GPU)
 
@@ -262,7 +298,9 @@ rmb-music-colab/
 ├── requirements.txt
 ├── ace_music_studio.ipynb        # Colab launcher: Drive mount, git sync, ComfyUI, model, server, tunnel
 ├── server.py                     # FastAPI bridge
-├── web_ui/ index.html styles.css app.js
+├── cu_ledger.py                  # shared Colab CU ledger (identical to rmb-video-colab/studio/cu_ledger.py)
+├── tests/test_cu_ledger.py       # python tests/test_cu_ledger.py
+├── web_ui/ index.html styles.css app.js hud.js   # hud.js = top HUD + Dashboard
 ├── workflows/ace_music_flash_api.json
 └── README.md
 ```
