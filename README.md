@@ -171,6 +171,22 @@ MyDrive/ComfyUI/
 - Cell 4 reuses `/content/ComfyUI` with `git pull` when it already exists (custom nodes and models are left alone).
 - Cell 6 reuses a ComfyUI that is already running on port 8188 (`REUSE_RUNNING_COMFYUI`), and on re-run stops only the processes this notebook started, so it never kills the video studio (port 7860) or its tunnel.
 
+## 🎬 Send a song to RMB AutoFlow
+
+Every library row (V1 / V2 of a batch) and the now-playing card have a **🎬 AutoFlow** button ("ส่งเพลงเข้า AutoFlow").
+It opens a small dialog (aspect 16:9 / 9:16, who writes the storyboard, upscale recipe, optional MV idea, lyric subtitles) and then:
+
+1. copies the master audio into `/RMB_AutoFlow/00_Inbox/{ticket_id}_master.wav|mp3` (FLAC / Opus are converted to 48 kHz WAV),
+   writes `{ticket_id}_song.json` (lyrics, style_prompt, bpm, duration_s, key, seed) and `{ticket_id}_lyrics.txt`, each as `.part` then renamed;
+2. creates the `inbox_ticket` through the State Broker (`put_ticket`, signed with `RMB_BROKER_SECRET`, idempotency key `ticket:{ticket_id}`);
+3. if the Broker can't be reached, writes the ticket file itself into `00_Inbox/` so n8n still picks it up.
+
+n8n waits until the files have synced to Drive before it starts the MV project. A song that was already sent asks once before
+creating a second project. Colab Secrets: `RMB_BROKER_URL`, `RMB_BROKER_TOKEN` (= `TOKEN_COLAB_MUSIC`, which can only create
+music tickets), `RMB_BROKER_SECRET`. Without them the button still works through the inbox-file fallback.
+
+`POST /api/library/{name}/send-to-autoflow` `{aspect, storyboard_by, upscale_recipe, brief, subtitles, force}` · `GET /api/autoflow`
+
 ## Google Drive layout
 
 | Path | Contents |
@@ -280,6 +296,13 @@ Environment variables: `COMFY_URL`, `RMB_DRIVE_ROOT`, `RMB_OUTPUT_DIR`, `RMB_VID
 pip install -r requirements.txt
 COMFY_URL=http://127.0.0.1:8188 RMB_OUTPUT_DIR=./outputs python server.py
 # open http://127.0.0.1:8000
+```
+
+## Tests
+
+```bash
+python tests/test_cu_ledger.py
+python tests/test_autoflow_send.py     # needs fastapi + httpx; add RMB_AUTOFLOW_SCHEMAS=<rmb-video-colab>/docs/autoflow/schemas to check the ticket schema
 ```
 
 ## Troubleshooting

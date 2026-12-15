@@ -62,6 +62,9 @@
       libEmpty: "No tracks yet. Build a song on the left and press GENERATE TRACK.", queueEmpty: "No renders yet.",
       mediaEmpty: "No media found in the shared Drive folders.",
       play: "Play", download: "Download", reuse: "Reuse prompt & seed", sendVideo: "Send to Video Studio", del: "Delete",
+      sendAf: "Send song to AutoFlow", afAspect: "Video aspect", afBy: "Storyboard by", afUp: "Upscale", afBrief: "MV idea (optional)",
+      afSubs: "Burn in lyric subtitles", afCancel: "Cancel", afGo: "Send to AutoFlow", afSent: "Sent to AutoFlow",
+      afQueued: "Broker offline: ticket saved in 00_Inbox, n8n picks it up later", afAgain: "Already sent as {id}. Send again to start a new project.",
       sureDel: "Delete?", sentVideo: "Sent to Video Studio", converted: "converted to WAV", reused: "Prompt & seed loaded into the Song Builder",
       deleted: "Moved to .trash on Drive", cancel: "Cancel", interrupted: "Render stopped", nothingRunning: "Nothing is rendering",
       st_queued: "QUEUED", st_running: "RENDERING", st_saving: "SAVING", st_done: "DONE", st_error: "ERROR", st_cancelled: "CANCELLED",
@@ -139,6 +142,9 @@
       libEmpty: "ยังไม่มีเพลง สร้างเพลงทางซ้ายแล้วกด สร้างเพลง", queueEmpty: "ยังไม่มีงานเรนเดอร์",
       mediaEmpty: "ไม่พบไฟล์สื่อในโฟลเดอร์ Drive ร่วม",
       play: "เล่น", download: "ดาวน์โหลด", reuse: "ใช้ prompt & seed ซ้ำ", sendVideo: "ส่งไป Video Studio", del: "ลบ",
+      sendAf: "ส่งเพลงเข้า AutoFlow", afAspect: "สัดส่วนวิดีโอ", afBy: "ใครเขียนบท", afUp: "อัพสเกล", afBrief: "ไอเดีย MV (ไม่บังคับ)",
+      afSubs: "ฝังซับเนื้อร้อง", afCancel: "ยกเลิก", afGo: "ส่งเข้า AutoFlow", afSent: "ส่งเข้า AutoFlow แล้ว",
+      afQueued: "Broker ติดต่อไม่ได้: เก็บใบงานไว้ใน 00_Inbox แล้ว n8n จะรับต่อเอง", afAgain: "เพลงนี้ส่งแล้ว ({id}) กดส่งอีกครั้งเพื่อเริ่มโปรเจกต์ใหม่",
       sureDel: "ลบจริง?", sentVideo: "ส่งไป Video Studio แล้ว", converted: "แปลงเป็น WAV", reused: "โหลด prompt & seed กลับเข้าช่องสร้างเพลงแล้ว",
       deleted: "ย้ายไป .trash บน Drive แล้ว", cancel: "ยกเลิก", interrupted: "หยุดเรนเดอร์แล้ว", nothingRunning: "ไม่มีงานที่กำลังเรนเดอร์",
       st_queued: "รอคิว", st_running: "กำลังเรนเดอร์", st_saving: "กำลังบันทึก", st_done: "เสร็จ", st_error: "ผิดพลาด", st_cancelled: "ยกเลิก",
@@ -1316,6 +1322,7 @@
           <a class="ibtn" href="${esc(tr.url)}?download=true" download="${esc(tr.name)}" title="${esc(t("download"))}" aria-label="${esc(t("download"))}">⤓</a>
           <button type="button" class="ibtn reuse" data-act="reuse" title="${esc(t("reuse"))}">↺ <span>${esc(t("reuse"))}</span></button>
           <button type="button" class="ibtn video${S.sentVideo.has(tr.name) ? " sent" : ""}" data-act="video" title="${esc(t("sendVideo"))}">🎬 <span>${esc(S.sentVideo.has(tr.name) ? "✓" : "Video")}</span></button>
+          <button type="button" class="ibtn autoflow${tr.autoflow ? " sent" : ""}" data-act="autoflow" title="${esc(t("sendAf"))}">🎬 <span>${esc(tr.autoflow ? "✓ AutoFlow" : "AutoFlow")}</span></button>
           <button type="button" class="ibtn del" data-act="del" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">✕</button>
         </div></li>`;
     }).join("");
@@ -1347,6 +1354,8 @@
         localLog("studio", "info", `sent to video studio: ${r.path || r.name || tr.name}`);
         renderTracks(); if (S.mediaLoaded) loadMedia();
       } catch (ex) { toast(ex.message, true); btn.disabled = false; }
+    } else if (act === "autoflow") {
+      openAutoflow(tr);
     } else if (act === "del") {
       // two-tap delete (no blocking browser dialog): first tap arms, second tap within 3 s deletes
       if (!delArm.has(tr.name)) {
@@ -1368,6 +1377,35 @@
     S.favOnly = b.dataset.fav === "fav"; store.set("rmb.favOnly", S.favOnly ? "1" : "0"); renderTracks();
   });
   $("#search").addEventListener("input", (e) => { S.filter = e.target.value; renderTracks(); });
+
+  /** [🎬 ส่งเพลงเข้า AutoFlow]: master audio + song info → /RMB_AutoFlow/00_Inbox/ and an inbox_ticket via the State Broker. */
+  let afTrack = null, afForce = false;
+  function openAutoflow(tr) {
+    afTrack = tr; afForce = false;
+    const s = tr.settings || {};
+    $("#af-song").textContent = `${tr.title || tr.name}${tr.duration_sec ? " · " + mmss(tr.duration_sec) : ""}${(s.ui || {}).bpm ? " · " + s.ui.bpm + " BPM" : ""}`;
+    $("#af-note").textContent = tr.autoflow ? t("afAgain").replace("{id}", tr.autoflow.ticket_id) : "";
+    afForce = !!tr.autoflow;
+    $("#af-go").disabled = false;
+    const d = $("#af-dlg");
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+  $("#af-cancel").addEventListener("click", () => $("#af-dlg").close());
+  $("#af-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!afTrack) return;
+    const go = $("#af-go"); go.disabled = true;
+    try {
+      const r = await api(`/api/library/${encodeURIComponent(afTrack.name)}/send-to-autoflow`, { method: "POST", body: JSON.stringify({
+        aspect: $("#af-aspect").value, storyboard_by: $("#af-by").value, upscale_recipe: $("#af-up").value,
+        brief: $("#af-brief").value, subtitles: $("#af-subs").checked, force: afForce }) });
+      $("#af-dlg").close();
+      toast(r.via === "broker" ? `${t("afSent")} · ${r.ticket_id}` : t("afQueued"));
+      localLog("studio", "info", `sent to AutoFlow: ${afTrack.name} → ${r.ticket_id} (${r.via})`);
+      await loadLibrary();
+    } catch (ex) { $("#af-note").textContent = ex.message; go.disabled = false; }
+  });
+  $("#now-autoflow").addEventListener("click", () => { if (S.current) openAutoflow(S.current); });
 
   /** "Reuse prompt & seed": put a track's exact settings back into the Song Builder with the seed kept. */
   function reuse(track) {
@@ -1508,6 +1546,7 @@
     $("#now-title").textContent = tr.title || tr.name;
     $("#now-title").title = (tr.settings || {}).caption || "";
     $("#now-badges").innerHTML = trackBadges(tr, false);
+    $("#now-autoflow").hidden = false;
     $("#disc-title").textContent = (tr.title || tr.name).replace(/\s*\(v\d\)$/, "").slice(0, 34);
     $("#disc-bpm").textContent = u.bpm ? `${u.bpm} BPM` : (tr.name.split(".").pop() || "").toUpperCase();
   }
