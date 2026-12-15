@@ -140,7 +140,8 @@ def send(audio: Path, track: dict[str, Any], *, aspect: str = "16:9", brief: Opt
         files.append({"role": "lyrics", "name": f"{tid}_lyrics.txt", "mime": "text/plain", "bytes": len(ly)})
 
     request: dict[str, Any] = {
-        "mode": "mv", "title": info["title"], "project_name": project_name(info["title"]),
+        "mode": "mv", "entry_type": "song_first", "timing_mode": "beat_grid",   # เพลงคือจุดเริ่ม ล็อกช็อตตามจังหวะเพลง
+        "title": info["title"], "project_name": project_name(info["title"]),
         "brief_th": (brief or "").strip()[:4000] or None, "aspect": aspect, "upscale_recipe": upscale_recipe,
         "target_duration_s": None, "storyboard_by": storyboard_by, "storyboard_rev": None,
         "music": {"song_title": info["title"], "artist": "RMB", "bpm": info["bpm"], "key": (info["key"] or None) and str(info["key"])[:12],

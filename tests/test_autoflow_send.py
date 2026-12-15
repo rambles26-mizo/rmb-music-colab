@@ -159,6 +159,8 @@ def main():
        and t["request"]["music"]["bpm"] == 92 and t["request"]["music"]["duration_s"] == 3.0
        and roles["master_audio"]["bytes"] == os.path.getsize(master) and "song_meta" in roles,
        "inbox_ticket: mode mv + ข้อมูลเพลง + ไฟล์แนบพร้อมขนาด")
+    ok(t["request"]["entry_type"] == "song_first" and t["request"]["timing_mode"] == "beat_grid",
+       "inbox_ticket: entry_type song_first + timing_mode beat_grid (เริ่มจากเพลง ล็อกช็อตตามจังหวะ)")
     ok(validate(t) in (True, None), "inbox_ticket ผ่าน schema (ถ้าตั้ง RMB_AUTOFLOW_SCHEMAS)")
     ok(not [f for f in os.listdir(inbox) if f.endswith(".part")], "ไม่มีไฟล์ .part ค้างใน 00_Inbox")
 

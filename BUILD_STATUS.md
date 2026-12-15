@@ -14,9 +14,10 @@
 - [x] Notebook cell 6 passes `RMB_BROKER_URL / TOKEN / SECRET` from Colab Secrets (optional)
 - [x] Manual mode unchanged: generation, library, Send to Video Studio and the HUD work as before
 - [x] Broker side (`TOKEN_COLAB_MUSIC`, `song_meta`, n8n waits for the inbox files to sync) is in rmb-video-colab, branch `feat/rmb-autoflow`
+- [x] Flexible start (Architecture Audit round): the ticket now says `entry_type: "song_first"` and `timing_mode: "beat_grid"`, so n8n starts from the song and locks shots to the beat grid without guessing from `mode` (fields are optional in the `inbox_ticket` schema; older tickets still work)
 
 ### Tests
-- `python tests/test_autoflow_send.py` ALL OK (20), also with the inbox_ticket schema of rmb-video-colab
+- `python tests/test_autoflow_send.py` ALL OK (21), also with the inbox_ticket schema of rmb-video-colab
 - `python tests/test_cu_ledger.py` passes (unchanged)
 
 ## How to update in Colab
