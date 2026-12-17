@@ -1,9 +1,24 @@
 # BUILD STATUS
 
-**Status:** 🟢 COMPLETED
-**Task:** Dark glassmorphism refresh · Shared Colab CU ledger (with rmb-video-colab) · Top HUD · Full-page Dashboard (incl. revised spec)
-**Finished:** 2026-12-14
-**Latest commit:** [`5c238dd`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5c238dd) (first build: [`5284666`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5284666))
+**Status:** 🟢 IN_REVIEW
+**Task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (V1 / V2 song cards)
+**Branch:** `feat/rmb-autoflow` → PR into `main`
+**Previous task:** Dark glassmorphism refresh · Shared Colab CU ledger · HUD · Dashboard (🟢 COMPLETED, [`5c238dd`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5c238dd))
+
+## RMB AutoFlow: send a song (this PR)
+- [x] `autoflow_send.py`: master audio (.wav / .mp3, others converted to 48 kHz WAV) + `_song.json` (lyrics, style_prompt, bpm, duration_s, key, seed) + `_lyrics.txt` into `/RMB_AutoFlow/00_Inbox/`, written as `.part` then renamed
+- [x] `inbox_ticket` (mode mv, channel `rmb_music_button`, created_by `colab_music`) created through the State Broker `put_ticket`, HMAC-signed with `RMB_BROKER_SECRET`, idempotency key `ticket:{ticket_id}`; Broker unreachable → ticket file written into `00_Inbox/` instead
+- [x] `autoflow_broker.py`: byte-for-byte copy of `rmb-video-colab/studio/autoflow_broker.py`
+- [x] `POST /api/library/{name}/send-to-autoflow`, `GET /api/autoflow`; library rows show whether a song was sent; a second send asks first (409 → force)
+- [x] UI: 🎬 AutoFlow button on every library row and on the now-playing card, dialog for aspect / storyboard by / upscale / MV idea / subtitles (Thai + English)
+- [x] Notebook cell 6 passes `RMB_BROKER_URL / TOKEN / SECRET` from Colab Secrets (optional)
+- [x] Manual mode unchanged: generation, library, Send to Video Studio and the HUD work as before
+- [x] Broker side (`TOKEN_COLAB_MUSIC`, `song_meta`, n8n waits for the inbox files to sync) is in rmb-video-colab, branch `feat/rmb-autoflow`
+- [x] Flexible start (Architecture Audit round): the ticket now says `entry_type: "song_first"` and `timing_mode: "beat_grid"`, so n8n starts from the song and locks shots to the beat grid without guessing from `mode` (fields are optional in the `inbox_ticket` schema; older tickets still work)
+
+### Tests
+- `python tests/test_autoflow_send.py` ALL OK (21), also with the inbox_ticket schema of rmb-video-colab
+- `python tests/test_cu_ledger.py` passes (unchanged)
 
 ## How to update in Colab
 1. Open `ace_music_studio.ipynb` in Colab. If the studio is running, stop **cell 6** (■).
