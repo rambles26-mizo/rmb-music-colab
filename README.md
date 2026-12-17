@@ -178,6 +178,13 @@ MyDrive/ComfyUI/
 - Cell 4 reuses `/content/ComfyUI` with `git pull` when it already exists (custom nodes and models are left alone).
 - Cell 6 reuses a ComfyUI that is already running on port 8188 (`REUSE_RUNNING_COMFYUI`), and on re-run stops only the processes this notebook started, so it never kills the video studio (port 7860) or its tunnel.
 
+## 🔗 Link shows up in RMB Video Studio by itself
+When cell 6 has a public link, the server writes `/RMB_AutoFlow/_System/studios/music.json` on Drive every 60 s
+(`{id, url, state, updated_at, ttl_s}`, written as `.part` then renamed) and `state: "stopped"` when it shuts down.
+RMB Video Studio v2.16+ reads it and shows **🎵 Music** in its sidebar with 🟢 เปิดอยู่ / 🟡 เงียบ / ⚪ ปิด, within a minute,
+so you no longer paste the link into the `RMB_MUSIC_STUDIO_URL` Secret (that Secret still works and wins).
+Settings (optional env): `RMB_PUBLIC_URL_FILE`, `RMB_STUDIO_ID` (default `music`), `RMB_BEACON_EVERY` (s, `0` = off), `RMB_BEACON_TTL` (s, default 180).
+
 ## 🎬 Send a song to RMB AutoFlow
 
 Every library row (V1 / V2 of a batch) and the now-playing card have a **🎬 AutoFlow** button ("ส่งเพลงเข้า AutoFlow").

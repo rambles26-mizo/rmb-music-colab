@@ -1,11 +1,24 @@
 # BUILD STATUS
 
-**Status:** 🟢 IN_REVIEW
-**Task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (V1 / V2 song cards)
-**Branch:** `feat/rmb-autoflow` → PR into `main`
-**Previous task:** Dark glassmorphism refresh · Shared Colab CU ledger · HUD · Dashboard (🟢 COMPLETED, [`5c238dd`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5c238dd))
+**Status:** 🟡 IN_REVIEW
+**Task:** Unified Shell phase 3b: announce this studio's link to RMB Video Studio through Drive (`_System/studios/music.json`)
+**Branch:** `claude/project-thread-o24r8b` → PR into `main` (pairs with the rmb-video-colab PR, Studio v2.16.0)
+**Previous task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (🟢 merged)
 
-## RMB AutoFlow: send a song (this PR)
+## Studio link beacon (this PR)
+- [x] `studio_beacon.py`: writes `$RMB_AUTOFLOW_ROOT/_System/studios/music.json` = `{id, url, state: running|stopped, updated_at, ttl_s: 180}` as `.part` then rename. Only http(s) links; writes nothing until the notebook has a link, and nothing when Drive is not mounted (no fake `/content/drive` tree).
+- [x] `server.py` lifespan: `beacon_loop()` every `RMB_BEACON_EVERY` s (default 60, `0` = off) in a thread, so Drive delays never block requests. On shutdown it writes `state: "stopped"` (Video Studio shows ⚪ ปิด). No new HTTP endpoint.
+- [x] Notebook cell 6: writes the tunnel link to `/content/logs/rmb_music_public_url.txt` (`RMB_PUBLIC_URL_FILE`) after `start_tunnel` and again when the watchdog restarts the tunnel with a new link. An old link file is removed at start.
+- [x] RMB Video Studio v2.16 reads the file and shows 🎵 Music with 🟢 เปิดอยู่ / 🟡 เงียบ (older than the TTL) / ⚪ ปิด, so nobody has to paste the link into the `RMB_MUSIC_STUDIO_URL` Secret. That Secret still works there and still wins.
+- [x] Manual mode unchanged: generation, library, Send to Video Studio, AutoFlow button and the HUD work as before.
+- [x] Drive is the only shared store (the NAS keeps nothing).
+
+### Tests
+- `python tests/test_studio_beacon.py` ALL OK (17): defaults, no link means no file, non-http link refused, running file has every field, no `.part` left, new tunnel link picked up, stopped on close, no Drive means no folder, env overrides, `../` id refused, read back with rmb-video-colab's `studios.read_beacons` (on / off), `server.py` lifespan writes running on start and stopped on shutdown
+- `test_autoflow_send.py` 21 · `test_cu_ledger.py` 14 · `test_music_handoff.py` 27 still pass
+- Not yet tested on a real Colab L4 runtime
+
+## RMB AutoFlow: send a song
 - [x] `autoflow_send.py`: master audio (.wav / .mp3, others converted to 48 kHz WAV) + `_song.json` (lyrics, style_prompt, bpm, duration_s, key, seed) + `_lyrics.txt` into `/RMB_AutoFlow/00_Inbox/`, written as `.part` then renamed
 - [x] `inbox_ticket` (mode mv, channel `rmb_music_button`, created_by `colab_music`) created through the State Broker `put_ticket`, HMAC-signed with `RMB_BROKER_SECRET`, idempotency key `ticket:{ticket_id}`; Broker unreachable → ticket file written into `00_Inbox/` instead
 - [x] `autoflow_broker.py`: byte-for-byte copy of `rmb-video-colab/studio/autoflow_broker.py`

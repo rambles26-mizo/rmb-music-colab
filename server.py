@@ -25,6 +25,10 @@ Configuration is done with environment variables (all optional):
     RMB_AUTOFLOW_ROOT    RMB AutoFlow folder on Drive (default /content/drive/MyDrive/RMB_AutoFlow)
     RMB_BROKER_URL / RMB_BROKER_TOKEN (= TOKEN_COLAB_MUSIC) / RMB_BROKER_SECRET
                          State Broker used by the [🎬 ส่งเพลงเข้า AutoFlow] button
+    RMB_PUBLIC_URL_FILE  text file holding the public (tunnel) link, written by the notebook
+                         (default /content/logs/rmb_music_public_url.txt); announced to RMB Video Studio
+                         every RMB_BEACON_EVERY s (default 60, 0 = off) as
+                         $RMB_AUTOFLOW_ROOT/_System/studios/<RMB_STUDIO_ID>.json (see studio_beacon.py)
 """
 
 from __future__ import annotations
@@ -58,6 +62,7 @@ from pydantic import BaseModel, Field, field_validator
 
 import autoflow_send
 import music_handoff
+import studio_beacon
 from cu_ledger import CULedger
 
 # --------------------------------------------------------------------------- #
@@ -917,6 +922,16 @@ async def telemetry_loop() -> None:
         n += 1
 
 
+beacon = studio_beacon.StudioBeacon()
+
+
+async def beacon_loop() -> None:
+    """Announce the public link to RMB Video Studio through Drive (every RMB_BEACON_EVERY s)."""
+    while True:
+        await asyncio.to_thread(beacon.tick)
+        await asyncio.sleep(beacon.every_s)
+
+
 async def cu_summary(force: bool = False) -> dict[str, Any]:
     """Ledger summary; the shared file is re-read at most every 10 s (the other project may have written it)."""
     global _cu_read_at
@@ -944,6 +959,9 @@ async def lifespan(_: FastAPI):
     pump = asyncio.create_task(comfy_log_pump())
     idler = asyncio.create_task(idle_free_loop())
     tele = asyncio.create_task(telemetry_loop())
+    beat = asyncio.create_task(beacon_loop()) if beacon.enabled else None
+    if beat:
+        log.info("Studio link beacon: %s (from %s)", beacon.path, beacon.url_file)
     if CU_ENABLED:
         cu.start()                       # deducts every 60 s in a background thread (atomic write + lock file)
         log.info("CU ledger: %s (project %r)", cu.path, CU_PROJECT)
@@ -952,6 +970,12 @@ async def lifespan(_: FastAPI):
     pump.cancel()
     idler.cancel()
     tele.cancel()
+    if beat:
+        beat.cancel()
+        try:
+            await asyncio.wait_for(asyncio.to_thread(beacon.stop), 10)   # state "stopped" → Video Studio shows ⚪ ปิด
+        except Exception:
+            pass
     await http.close()
 
 
