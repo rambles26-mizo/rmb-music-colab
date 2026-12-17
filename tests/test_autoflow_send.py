@@ -129,8 +129,9 @@ def main():
     lib = c.get("/api/library").json()
     ok(len(lib) == 2 and all("autoflow" in t for t in lib), "รายการเพลงเดิมยังใช้ได้ (มีสถานะ autoflow เพิ่ม)")
     r = c.post("/api/library/20261215-100000_rain_1234.mp3/send-to-video")
-    ok(r.status_code == 200 and os.path.exists(os.path.join(TMP, "RMB_Video_Source", "audio", "20261215-100000_rain_1234.wav")),
-       "ปุ่มส่งไป Video Studio เดิมยังทำงาน")
+    ok(r.status_code == 200 and os.path.exists(os.path.join(TMP, "RMB_Video_Source", "refmods", "from_music", "20261215-100000_rain_1234.wav"))
+       and os.path.exists(os.path.join(TMP, "RMB_Video_Source", "refmods", "from_music", "20261215-100000_rain_1234.json")),
+       "ปุ่มส่งไป Video Studio ยังทำงาน (refmods/from_music + .json)")
     ok(c.get("/").status_code == 200 and "af-dlg" in c.get("/").text, "หน้าเว็บมีหน้าต่าง [🎬 ส่งเพลงเข้า AutoFlow]")
 
     print("— AutoFlow")

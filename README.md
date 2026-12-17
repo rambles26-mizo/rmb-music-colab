@@ -164,10 +164,17 @@ MyDrive/ComfyUI/
 ├── RMB_Music_Source/    ← ACE Music checkpoint (this repo)
 ├── RMB_Music_Output/    ← songs + .json patches (this repo)
 └── RMB_Video_Source/    ← rmb-video-colab WORK_DIR (models/, refmods/, workflows/, outputs/)
-    └── audio/           ← 🎬 "Send to Video Studio" puts songs here
+    └── refmods/
+        ├── from_image/  ← rmb-image-colab
+        └── from_music/  ← 🎬 "Send to Video Studio" puts songs here (<stem>.wav|.flac + <stem>.json)
 ```
 
-- **Send to Video Studio** copies FLAC / WAV tracks as they are and converts MP3 / Opus to 48 kHz WAV (ffmpeg), plus the `.json` patch, into `RMB_Video_Source/audio/`, ready as background music or lip-sync audio.
+- **Send to Video Studio** follows rmb-video-colab's `docs/MUSIC_HANDOFF.md` (`music_handoff.py`):
+  - FLAC / WAV are copied as they are; MP3 / Opus are converted to 48 kHz WAV (ffmpeg). If the conversion fails nothing is exported.
+  - Next to the audio goes `<stem>.json` with `title`, `bpm` (from the Song Builder, otherwise estimated from the audio, `bpm_source` says which), `duration_s`, `key`, `style_prompt`, `lyrics_language`, `genre`, `seed` and the rest of the patch (without the waveform peaks). Video Studio shows them in its `@` menu.
+  - Both files are written as `*.part` and renamed when complete (`.json` first, audio last), so Studio never lists a half-written song; on an error the `.part` files are removed.
+  - Nothing is overwritten: the same audio already in `from_music/` is reported as already sent; a different file with the same name gets `_2`, `_3`, … File names keep `A–Z a–z 0–9 _ -` and Thai, spaces become `_`, at most 80 characters.
+  - The old `RMB_Video_Source/audio/` is no longer written; Video Studio copies anything left there into `from_music/` when it opens.
 - Cell 4 reuses `/content/ComfyUI` with `git pull` when it already exists (custom nodes and models are left alone).
 - Cell 6 reuses a ComfyUI that is already running on port 8188 (`REUSE_RUNNING_COMFYUI`), and on re-run stops only the processes this notebook started, so it never kills the video studio (port 7860) or its tunnel.
 
@@ -302,6 +309,7 @@ COMFY_URL=http://127.0.0.1:8188 RMB_OUTPUT_DIR=./outputs python server.py
 
 ```bash
 python tests/test_cu_ledger.py
+python tests/test_music_handoff.py      # Send to Video Studio → refmods/from_music (stdlib + ffmpeg)
 python tests/test_autoflow_send.py     # needs fastapi + httpx; add RMB_AUTOFLOW_SCHEMAS=<rmb-video-colab>/docs/autoflow/schemas to check the ticket schema
 ```
 
@@ -330,7 +338,9 @@ rmb-music-colab/
 ├── ace_music_studio.ipynb        # Colab launcher: Drive mount, git sync, ComfyUI, model, server, tunnel
 ├── server.py                     # FastAPI bridge
 ├── cu_ledger.py                  # shared Colab CU ledger (identical to rmb-video-colab/studio/cu_ledger.py)
+├── music_handoff.py              # "Send to Video Studio" → RMB_Video_Source/refmods/from_music/
 ├── tests/test_cu_ledger.py       # python tests/test_cu_ledger.py
+├── tests/test_music_handoff.py   # python tests/test_music_handoff.py
 ├── web_ui/ index.html styles.css app.js hud.js   # hud.js = top HUD + Dashboard
 ├── workflows/ace_music_flash_api.json
 └── README.md
