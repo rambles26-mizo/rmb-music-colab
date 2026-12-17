@@ -62,7 +62,7 @@
       libEmpty: "No tracks yet. Build a song on the left and press GENERATE TRACK.", queueEmpty: "No renders yet.",
       mediaEmpty: "No media found in the shared Drive folders.",
       play: "Play", download: "Download", reuse: "Reuse prompt & seed", sendVideo: "Send to Video Studio", del: "Delete",
-      sureDel: "Delete?", sentVideo: "Sent to Video Studio", converted: "converted to WAV", reused: "Prompt & seed loaded into the Song Builder",
+      sureDel: "Delete?", sentVideo: "Sent to Video Studio", converted: "converted to WAV", alreadySent: "already in Video Studio (refmods/from_music)", reused: "Prompt & seed loaded into the Song Builder",
       deleted: "Moved to .trash on Drive", cancel: "Cancel", interrupted: "Render stopped", nothingRunning: "Nothing is rendering",
       st_queued: "QUEUED", st_running: "RENDERING", st_saving: "SAVING", st_done: "DONE", st_error: "ERROR", st_cancelled: "CANCELLED",
       free: "free", running: "running", pending: "pending", load: "load", copied: "Log copied", logConnected: "live log connected",
@@ -139,7 +139,7 @@
       libEmpty: "ยังไม่มีเพลง สร้างเพลงทางซ้ายแล้วกด สร้างเพลง", queueEmpty: "ยังไม่มีงานเรนเดอร์",
       mediaEmpty: "ไม่พบไฟล์สื่อในโฟลเดอร์ Drive ร่วม",
       play: "เล่น", download: "ดาวน์โหลด", reuse: "ใช้ prompt & seed ซ้ำ", sendVideo: "ส่งไป Video Studio", del: "ลบ",
-      sureDel: "ลบจริง?", sentVideo: "ส่งไป Video Studio แล้ว", converted: "แปลงเป็น WAV", reused: "โหลด prompt & seed กลับเข้าช่องสร้างเพลงแล้ว",
+      sureDel: "ลบจริง?", sentVideo: "ส่งไป Video Studio แล้ว", converted: "แปลงเป็น WAV", alreadySent: "มีอยู่ใน Video Studio แล้ว (refmods/from_music)", reused: "โหลด prompt & seed กลับเข้าช่องสร้างเพลงแล้ว",
       deleted: "ย้ายไป .trash บน Drive แล้ว", cancel: "ยกเลิก", interrupted: "หยุดเรนเดอร์แล้ว", nothingRunning: "ไม่มีงานที่กำลังเรนเดอร์",
       st_queued: "รอคิว", st_running: "กำลังเรนเดอร์", st_saving: "กำลังบันทึก", st_done: "เสร็จ", st_error: "ผิดพลาด", st_cancelled: "ยกเลิก",
       free: "ว่าง", running: "กำลังทำ", pending: "รอ", load: "โหลด", copied: "คัดลอก Log แล้ว", logConnected: "เชื่อม Log สดแล้ว",
@@ -1343,7 +1343,8 @@
       try {
         const r = await api(`/api/library/${encodeURIComponent(tr.name)}/send-to-video`, { method: "POST" });
         S.sentVideo.add(tr.name);
-        toast(`${t("sentVideo")} · ${r.name || tr.name}${r.converted ? ` (${t("converted")})` : ""}`);
+        toast(r.already_sent ? `${r.name || tr.name} · ${t("alreadySent")}`
+          : `${t("sentVideo")} · ${r.name || tr.name}${r.bpm ? ` · ${r.bpm} BPM` : ""}${r.converted ? ` (${t("converted")})` : ""}`);
         localLog("studio", "info", `sent to video studio: ${r.path || r.name || tr.name}`);
         renderTracks(); if (S.mediaLoaded) loadMedia();
       } catch (ex) { toast(ex.message, true); btn.disabled = false; }

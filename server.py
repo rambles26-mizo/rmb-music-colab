@@ -53,6 +53,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+import music_handoff
 from cu_ledger import CULedger
 
 # --------------------------------------------------------------------------- #
@@ -934,7 +935,7 @@ async def lifespan(_: FastAPI):
     except OSError as exc:
         log.warning("cannot create output dir %s: %s", OUTPUT_DIR, exc)
     hub.loop = asyncio.get_running_loop()
-    log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, VIDEO_DIR)
+    log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, music_handoff.handoff_dir(VIDEO_DIR))
     pump = asyncio.create_task(comfy_log_pump())
     idler = asyncio.create_task(idle_free_loop())
     tele = asyncio.create_task(telemetry_loop())
@@ -956,7 +957,8 @@ app = FastAPI(title="ACE Music Flash Studio", version="1.0.0", lifespan=lifespan
 async def health() -> dict[str, Any]:
     info: dict[str, Any] = {"comfy_url": COMFY_URL, "output_dir": str(OUTPUT_DIR),
                             "checkpoint": CHECKPOINT, "comfy": False, "checkpoint_found": None,
-                            "video_dir": str(VIDEO_DIR), "drive_root": str(DRIVE_ROOT)}
+                            "video_dir": str(VIDEO_DIR), "drive_root": str(DRIVE_ROOT),
+                            "music_handoff_dir": str(music_handoff.handoff_dir(VIDEO_DIR))}
     try:
         stats = await comfy_get("/system_stats")
         info["comfy"] = True
@@ -1380,44 +1382,34 @@ async def delete_track(name: str) -> dict[str, bool]:
 # --------------------------------------------------------------------------- #
 # RMB ecosystem bridge (rmb-video-colab)
 # --------------------------------------------------------------------------- #
-def ffmpeg_to_wav(src: Path, dst: Path) -> bool:
-    if not shutil.which("ffmpeg"):
-        return False
-    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-ar", "48000", "-c:a", "pcm_s16le", str(dst)],
-                       capture_output=True, text=True, timeout=600)
-    return r.returncode == 0 and dst.exists()
+_handoff_lock = asyncio.Lock()
 
 
 @app.post("/api/library/{name}/send-to-video")
 async def send_to_video(name: str) -> dict[str, Any]:
-    """Copy a track into RMB_Video_Source/audio/ (FLAC/WAV as-is, lossy formats converted to WAV)."""
+    """Hand a track to RMB Video Studio: RMB_Video_Source/refmods/from_music/<stem>.wav|.flac + <stem>.json
+    (contract: rmb-video-colab docs/MUSIC_HANDOFF.md). Written as .part then renamed, never overwrites."""
     path = safe_track_path(name)
     if not path.exists():
         raise HTTPException(404, "Track not found")
-    dest_dir = VIDEO_DIR / "audio"
-    try:
-        dest_dir.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        raise HTTPException(500, f"Cannot create {dest_dir}: {exc}") from exc
-    ext = path.suffix.lower()
-    if ext in (".flac", ".wav"):
-        dest = dest_dir / path.name
-        await asyncio.to_thread(shutil.copy2, path, dest)
-        converted = False
-    else:
-        dest = dest_dir / (path.stem + ".wav")
+    meta_path = path.with_suffix(".json")
+    meta: dict[str, Any] = {}
+    if meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            meta = {}
+    if path.suffix.lower() not in music_handoff.COPY_EXTS:
         log.info("send-to-video: converting %s → WAV for the video studio", path.name)
-        if await asyncio.to_thread(ffmpeg_to_wav, path, dest):
-            converted = True
-        else:
-            dest = dest_dir / path.name
-            await asyncio.to_thread(shutil.copy2, path, dest)
-            converted = False
-    meta = path.with_suffix(".json")
-    if meta.exists():
-        await asyncio.to_thread(shutil.copy2, meta, dest.with_suffix(".json"))
-    log.info("send-to-video: %s → %s", path.name, dest)
-    return {"ok": True, "path": str(dest), "name": dest.name, "converted": converted}
+    async with _handoff_lock:  # one export at a time, so two clicks cannot pick the same name
+        try:
+            result = await asyncio.to_thread(music_handoff.send_track, path, VIDEO_DIR, meta)
+        except music_handoff.HandoffError as exc:
+            log.error("send-to-video: %s", exc)
+            raise HTTPException(500, str(exc)) from exc
+    log.info("send-to-video: %s → %s%s", path.name, result["path"],
+             " (already there, skipped)" if result.get("already_sent") else "")
+    return result
 
 
 MEDIA_ROOTS = {"music": lambda: OUTPUT_DIR, "video": lambda: VIDEO_DIR}
