@@ -364,6 +364,7 @@
           <div class="now-title" id="now-title">—</div>
           <div class="badges" id="now-badges"></div>
           <div class="variants" id="variants" hidden></div>
+          <button type="button" class="ibtn autoflow" id="now-autoflow" hidden>🎬 <span data-i18n="sendAf">ส่งเพลงเข้า AutoFlow</span></button>
         </div>
 
         <div class="wave-wrap">
@@ -541,5 +542,23 @@
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <script src="app.js"></script>
   <script src="hud.js"></script>
+<dialog id="af-dlg" class="af-dlg" aria-labelledby="af-h">
+  <form method="dialog" id="af-form">
+    <h3 id="af-h">🎬 <span data-i18n="sendAf">ส่งเพลงเข้า AutoFlow</span></h3>
+    <p class="af-song" id="af-song"></p>
+    <label class="field"><span class="label" data-i18n="afAspect">สัดส่วนวิดีโอ</span>
+      <select id="af-aspect"><option value="16:9">16:9 (YouTube)</option><option value="9:16">9:16 (TikTok / Reels)</option></select></label>
+    <label class="field"><span class="label" data-i18n="afBy">ใครเขียนบท</span>
+      <select id="af-by"><option value="claude_desktop">Claude Desktop (NUC)</option><option value="gemini">Gemini (ด่วน)</option></select></label>
+    <label class="field"><span class="label" data-i18n="afUp">อัพสเกล</span>
+      <select id="af-up"><option value="smart">Smart (VOCAL → SeedVR2 · B-ROLL → FlashVSR)</option><option value="flashvsr">FlashVSR 1.1</option><option value="seedvr2">SeedVR2</option><option value="seedvr2_flashvsr">SeedVR2 → FlashVSR (2K)</option><option value="none">ไม่อัพสเกล</option></select></label>
+    <label class="field"><span class="label" data-i18n="afBrief">ไอเดีย MV (ไม่บังคับ)</span>
+      <textarea id="af-brief" rows="3" maxlength="4000"></textarea></label>
+    <label class="af-check"><input type="checkbox" id="af-subs"> <span data-i18n="afSubs">ฝังซับเนื้อร้อง</span></label>
+    <p class="af-note" id="af-note"></p>
+    <div class="af-acts"><button type="button" class="ibtn" id="af-cancel" data-i18n="afCancel">ยกเลิก</button>
+      <button type="submit" class="btn btn-cyan" id="af-go" data-i18n="afGo">ส่งเข้า AutoFlow</button></div>
+  </form>
+</dialog>
 </body>
 </html>

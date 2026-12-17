@@ -785,3 +785,19 @@ button.sdot { cursor: pointer; }
 .dash-hero .pool svg { max-width: 560px; }
 .dash-hero .pool { width: 100%; }
 .dash-hero .hero-main { width: 100%; }
+
+/* ---- [🎬 ส่งเพลงเข้า AutoFlow] ---- */
+.ibtn.autoflow { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
+.ibtn.autoflow:hover { box-shadow: var(--glow-c); }
+.ibtn.autoflow.sent { background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+#now-autoflow { margin-top: 10px; }
+.af-dlg { max-width: 440px; width: calc(100% - 32px); background: var(--card); color: var(--text); border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+.af-dlg::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(3px); }
+.af-dlg h3 { margin: 0 0 6px; font-size: 17px; }
+.af-dlg .field { display: block; margin-top: 12px; }
+.af-dlg select, .af-dlg textarea { width: 100%; }
+.af-song { margin: 0; color: var(--text-2); font-size: 13px; }
+.af-check { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.af-note { min-height: 18px; font-size: 13px; color: var(--amber); }
+.af-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

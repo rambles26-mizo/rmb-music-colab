@@ -22,6 +22,9 @@ Configuration is done with environment variables (all optional):
     RMB_CU_LEDGER        shared Colab CU ledger, default /content/drive/MyDrive/ComfyUI/colab_cu_ledger.json
                          (the same file rmb-video-colab uses; RMB_CU=0 turns CU tracking off)
     RMB_TZ               time zone for the ledger's daily totals (default Asia/Bangkok)
+    RMB_AUTOFLOW_ROOT    RMB AutoFlow folder on Drive (default /content/drive/MyDrive/RMB_AutoFlow)
+    RMB_BROKER_URL / RMB_BROKER_TOKEN (= TOKEN_COLAB_MUSIC) / RMB_BROKER_SECRET
+                         State Broker used by the [🎬 ส่งเพลงเข้า AutoFlow] button
 """
 
 from __future__ import annotations
@@ -53,6 +56,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+import autoflow_send
 from cu_ledger import CULedger
 
 # --------------------------------------------------------------------------- #
@@ -582,6 +586,7 @@ def read_track(audio_path: Path) -> dict[str, Any]:
         "duration_sec": meta.get("duration_sec"),
         "settings": meta.get("settings", {}),
         "has_peaks": bool(meta.get("peaks")),
+        "autoflow": meta.get("autoflow"),
     }
 
 
@@ -1418,6 +1423,58 @@ async def send_to_video(name: str) -> dict[str, Any]:
         await asyncio.to_thread(shutil.copy2, meta, dest.with_suffix(".json"))
     log.info("send-to-video: %s → %s", path.name, dest)
     return {"ok": True, "path": str(dest), "name": dest.name, "converted": converted}
+
+
+class AutoflowSendRequest(BaseModel):
+    aspect: Literal["16:9", "9:16"] = "16:9"
+    brief: str = Field("", max_length=4000, description="Optional idea / plot for the MV (Thai is fine).")
+    storyboard_by: Literal["claude_desktop", "gemini"] = "claude_desktop"
+    upscale_recipe: Literal["seedvr2", "flashvsr", "seedvr2_flashvsr", "smart", "none"] = "smart"
+    subtitles: Optional[bool] = None
+    force: bool = False
+
+
+@app.get("/api/autoflow")
+async def autoflow_status() -> dict[str, Any]:
+    return autoflow_send.status()
+
+
+@app.post("/api/library/{name}/send-to-autoflow")
+async def send_to_autoflow(name: str, req: Optional[AutoflowSendRequest] = None) -> dict[str, Any]:
+    """[🎬 ส่งเพลงเข้า AutoFlow]: master audio + song info into /RMB_AutoFlow/00_Inbox/ and an inbox_ticket via the Broker."""
+    req = req or AutoflowSendRequest()
+    path = safe_track_path(name)
+    if not path.exists():
+        raise HTTPException(404, "Track not found")
+    track = read_track(path)
+    meta_path = path.with_suffix(".json")
+    sidecar: dict[str, Any] = {}
+    if meta_path.exists():
+        try:
+            sidecar = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            sidecar = {}
+    prev = sidecar.get("autoflow")
+    if prev and not req.force:
+        raise HTTPException(409, f"เพลงนี้ส่งเข้า AutoFlow แล้ว ({prev.get('ticket_id')}) กดส่งซ้ำเพื่อสร้างโปรเจกต์ใหม่")
+    try:
+        res = await asyncio.to_thread(autoflow_send.send, path, track, aspect=req.aspect, brief=req.brief,
+                                      storyboard_by=req.storyboard_by, upscale_recipe=req.upscale_recipe,
+                                      subtitles=req.subtitles)
+    except FileNotFoundError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except autoflow_send.BrokerError as exc:
+        raise HTTPException(502, f"State Broker: {exc}") from exc
+    sidecar["autoflow"] = {"ticket_id": res["ticket_id"], "sent_at": res["ticket"]["created_at"], "via": res["via"],
+                           "aspect": req.aspect}
+    try:
+        meta_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    log.info("send-to-autoflow: %s → %s (%s)", name, res["ticket_id"], res["via"])
+    return {k: res[k] for k in ("ok", "ticket_id", "via", "note", "files", "inbox")}
 
 
 MEDIA_ROOTS = {"music": lambda: OUTPUT_DIR, "video": lambda: VIDEO_DIR}
