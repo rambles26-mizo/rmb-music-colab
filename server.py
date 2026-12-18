@@ -85,6 +85,7 @@ CU_ENABLED = os.environ.get("RMB_CU", "1") != "0"
 CU_LEDGER_PATH = os.environ.get("RMB_CU_LEDGER") or str(DRIVE_ROOT / "colab_cu_ledger.json")
 PROGRESS_RELAY_INTERVAL = 0.2   # at most ~5 progress messages per node per second reach the browser
 LOG_LINE_MAX = 1200             # characters; longer log lines are cut
+STATUS_TIMEOUT = aiohttp.ClientTimeout(total=5)   # status calls to ComfyUI must never hang the UI
 
 AUDIO_EXTS = {".mp3", ".flac", ".opus", ".wav", ".ogg", ".m4a"}
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
@@ -560,6 +561,13 @@ def safe_track_path(name: str) -> Path:
     return path
 
 
+def _read_sidecar(meta_path: Path) -> dict[str, Any]:
+    try:
+        return json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def read_track(audio_path: Path) -> dict[str, Any]:
     meta_path = audio_path.with_suffix(".json")
     meta: dict[str, Any] = {}
@@ -956,6 +964,26 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="ACE Music Flash Studio", version="1.0.0", lifespan=lifespan)
+STARTED_AT = time.time()
+
+
+@app.middleware("http")
+async def no_stale_ui(request, call_next):
+    """The UI files must never be served from a stale cache. Cloudflare's edge caches .js / .css by
+    extension and browsers keep them too, so after a git pull the old app.js could keep talking to
+    the new server. "no-cache" = keep a copy but revalidate (ETag) on every load."""
+    response = await call_next(request)
+    path = request.url.path
+    if not path.startswith("/api/") and path != "/ws" and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@app.api_route("/api/ping", methods=["GET", "HEAD"])
+@app.api_route("/healthz", methods=["GET", "HEAD"])
+async def ping() -> dict[str, Any]:
+    """Instant liveness check (no ComfyUI, no Drive): used by the Colab cell to test the public link."""
+    return {"ok": True, "app": "rmb-ace-music-flash", "uptime": round(time.time() - STARTED_AT, 1)}
 
 
 @app.get("/api/health")
@@ -965,7 +993,7 @@ async def health() -> dict[str, Any]:
                             "video_dir": str(VIDEO_DIR), "drive_root": str(DRIVE_ROOT),
                             "music_handoff_dir": str(music_handoff.handoff_dir(VIDEO_DIR))}
     try:
-        stats = await comfy_get("/system_stats")
+        stats = await comfy_get("/system_stats", timeout=STATUS_TIMEOUT)
         info["comfy"] = True
         info["system"] = stats.get("system", {})
         info["devices"] = stats.get("devices", [])
@@ -973,13 +1001,13 @@ async def health() -> dict[str, Any]:
         info["error"] = str(exc)
         return info
     try:
-        obj = await comfy_get("/object_info/CheckpointLoaderSimple")
+        obj = await comfy_get("/object_info/CheckpointLoaderSimple", timeout=aiohttp.ClientTimeout(total=15))
         names = _combo_options(obj["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"])
         info["checkpoint_found"] = CHECKPOINT in names
     except Exception as exc:
         info["checkpoint_error"] = str(exc)
     try:
-        obj = await comfy_get("/object_info/TextEncodeAceMusicFlash")
+        obj = await comfy_get("/object_info/TextEncodeAceMusicFlash", timeout=aiohttp.ClientTimeout(total=15))
         info["ace_nodes"] = "TextEncodeAceMusicFlash" in obj
     except Exception:
         info["ace_nodes"] = False
@@ -1062,7 +1090,7 @@ async def stats() -> dict[str, Any]:
     """GPU / RAM / Drive telemetry for the deck LEDs and the system monitor."""
     out: dict[str, Any] = {"comfy": False}
     try:
-        s = await comfy_get("/system_stats")
+        s = await comfy_get("/system_stats", timeout=STATUS_TIMEOUT)
         out.update(comfy=True, devices=s.get("devices", []), system=s.get("system", {}))
     except Exception as exc:
         out["error"] = str(exc)
@@ -1074,8 +1102,15 @@ async def stats() -> dict[str, Any]:
     sysinfo = out.get("system") or {}
     ram = {"total": sysinfo["ram_total"], "free": sysinfo.get("ram_free", 0)} if sysinfo.get("ram_total") else host_ram()
     out["ram"] = ram
-    out["drive"] = disk_info(DRIVE_MOUNT) if DRIVE_MOUNT.exists() else disk_info(OUTPUT_DIR if OUTPUT_DIR.exists() else Path("/"))
-    out["disk"] = disk_info(Path("/content")) or disk_info(Path("/"))
+
+    def disks() -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+        # statvfs on the Drive FUSE mount can stall for seconds: keep it off the event loop
+        drive = disk_info(DRIVE_MOUNT) if DRIVE_MOUNT.exists() else disk_info(OUTPUT_DIR if OUTPUT_DIR.exists() else Path("/"))
+        return drive, disk_info(Path("/content")) or disk_info(Path("/"))
+    try:
+        out["drive"], out["disk"] = await asyncio.wait_for(asyncio.to_thread(disks), 5)
+    except asyncio.TimeoutError:
+        out["drive"], out["disk"] = None, None
     try:
         out["load"] = os.getloadavg()
     except OSError:
@@ -1284,6 +1319,13 @@ class FavoriteRequest(BaseModel):
 @app.get("/api/library")
 @app.get("/api/tracks")
 async def library() -> list[dict[str, Any]]:
+    # Drive I/O and one ffprobe per new track: in a worker thread, never on the event loop.
+    # (Run inline it froze every other request - HUD, monitor, live log, websocket - for as
+    # long as the scan took, and through the tunnel that looked like a dead studio.)
+    return await asyncio.to_thread(scan_library)
+
+
+def scan_library() -> list[dict[str, Any]]:
     if not OUTPUT_DIR.exists():
         return []
     favs = read_favorites()
@@ -1301,7 +1343,7 @@ async def set_favorite(req: FavoriteRequest) -> dict[str, Any]:
     if not path.exists() or path.suffix.lower() not in AUDIO_EXTS:
         raise HTTPException(404, "Track not found")
     async with _fav_lock:
-        favs = read_favorites()
+        favs = await asyncio.to_thread(read_favorites)
         if req.favorite:
             favs.add(path.name)
         else:
@@ -1333,19 +1375,14 @@ async def library_peaks(name: str) -> dict[str, Any]:
     if not path.exists():
         raise HTTPException(404, "Track not found")
     meta_path = path.with_suffix(".json")
-    meta: dict[str, Any] = {}
-    if meta_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            meta = {}
+    meta = await asyncio.to_thread(_read_sidecar, meta_path)
     peaks = meta.get("peaks")
     if not peaks:
         peaks = await asyncio.to_thread(compute_peaks, path)
         if peaks and meta_path.exists():
             meta["peaks"] = peaks
             try:
-                meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+                await asyncio.to_thread(meta_path.write_text, json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
             except OSError:
                 pass
     if not peaks:
@@ -1358,11 +1395,15 @@ async def rename_track(name: str, payload: dict[str, str]) -> dict[str, Any]:
     path = safe_track_path(name)
     if not path.exists():
         raise HTTPException(404, "Track not found")
-    meta_path = path.with_suffix(".json")
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-    meta["title"] = (payload.get("title") or "").strip() or path.stem
-    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    return read_track(path)
+    title = (payload.get("title") or "").strip() or path.stem
+
+    def apply() -> dict[str, Any]:
+        meta_path = path.with_suffix(".json")
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+        meta["title"] = title
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        return read_track(path)
+    return await asyncio.to_thread(apply)
 
 
 @app.delete("/api/library/{name}")
@@ -1370,14 +1411,16 @@ async def delete_track(name: str) -> dict[str, bool]:
     path = safe_track_path(name)
     if not path.exists():
         raise HTTPException(404, "Track not found")
-    trash = OUTPUT_DIR / ".trash"
-    trash.mkdir(exist_ok=True)
-    shutil.move(str(path), trash / path.name)
-    meta = path.with_suffix(".json")
-    if meta.exists():
-        shutil.move(str(meta), trash / meta.name)
+    def to_trash() -> None:
+        trash = OUTPUT_DIR / ".trash"
+        trash.mkdir(exist_ok=True)
+        shutil.move(str(path), trash / path.name)
+        meta = path.with_suffix(".json")
+        if meta.exists():
+            shutil.move(str(meta), trash / meta.name)
+    await asyncio.to_thread(to_trash)
     async with _fav_lock:
-        favs = read_favorites()
+        favs = await asyncio.to_thread(read_favorites)
         if path.name in favs:
             favs.discard(path.name)
             await asyncio.to_thread(write_favorites, favs)

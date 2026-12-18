@@ -86,7 +86,9 @@
   function renderDots() {
     const h = H.hud, dead = !h || Date.now() - H.ok > 6000;
     if (dead) {
-      ["#sd-drive", "#sd-comfy", "#sd-gpu"].forEach((s) => { setState(s, failCount ? "bad" : "off"); $(s).dataset.tip = "Studio server is not answering"; });
+      const why = R.conn && R.conn();
+      const tipTxt = `${t("connLost")}${why ? `: ${why}` : ""}`;
+      ["#sd-drive", "#sd-comfy", "#sd-gpu"].forEach((s) => { setState(s, failCount || why ? "bad" : "off"); $(s).dataset.tip = tipTxt; });
       return;
     }
     const d = h.drive || {};
@@ -108,6 +110,7 @@
     if (h.pressure && h.pressure.ram && !H.pressureTold) { H.pressureTold = true; R.toast(t("memPressure"), true); }
     if (h.pressure && !h.pressure.ram) H.pressureTold = false;
   }
+  document.addEventListener("rmb:conn", () => renderDots());
   document.addEventListener("rmb:gemini", (e) => { H.gm = e.detail.state; if (dashOn()) renderMatrix(); });
 
   // ------------------------------------------------------------------ live ticker (every 150 ms)

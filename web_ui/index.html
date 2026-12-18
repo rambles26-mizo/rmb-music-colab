@@ -507,6 +507,7 @@
       <h2 class="title-lime" data-i18n="monitorTitle">Monitor &amp; Live Log</h2>
       <button type="button" class="btn btn-ghost btn-sm" id="monitor-close" data-i18n="close">Close</button>
     </div>
+    <div class="conn-banner" id="m-conn" role="status" aria-live="polite" hidden></div>
     <div class="tele">
       <div class="tele-card"><span class="label">GPU</span><b id="m-gpu">—</b><div class="bar"><span id="m-vram-bar"></span></div><span class="mono small" id="m-vram">VRAM —</span></div>
       <div class="tele-card"><span class="label" data-i18n="ram">System RAM</span><b id="m-ram">—</b><div class="bar"><span id="m-ram-bar"></span></div><span class="mono small" id="m-load">—</span></div>
@@ -540,8 +541,10 @@
   <div class="toast" id="toast" role="status" hidden></div>
   <audio id="audio" preload="metadata"></audio>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="app.js"></script>
-  <script src="hud.js"></script>
+  <!-- defer: run after the whole document is parsed (the AutoFlow dialog below comes after these tags;
+       without defer app.js crashed on #af-cancel = null and nothing started: no status, monitor or log) -->
+  <script defer src="app.js"></script>
+  <script defer src="hud.js"></script>
 <dialog id="af-dlg" class="af-dlg" aria-labelledby="af-h">
   <form method="dialog" id="af-form">
     <h3 id="af-h">🎬 <span data-i18n="sendAf">ส่งเพลงเข้า AutoFlow</span></h3>
