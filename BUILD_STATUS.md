@@ -1,11 +1,18 @@
 # BUILD STATUS
 
-**Status:** 🟢 IN_REVIEW
-**Task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (V1 / V2 song cards)
-**Branch:** `feat/rmb-autoflow` → PR into `main`
-**Previous task:** Dark glassmorphism refresh · Shared Colab CU ledger · HUD · Dashboard (🟢 COMPLETED, [`5c238dd`](https://github.com/rambles26-mizo/rmb-music-colab/commit/5c238dd))
+**Status:** 🟡 IN_REVIEW
+**Task:** RMB Studio v3 · P7 Drive migration: `RMB_AutoFlow` renamed in place to `RMB_Studio`
+**Branch:** `claude/project-thread-hiej7r` → PR into `main`
+**Previous task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (🟢 merged)
 
-## RMB AutoFlow: send a song (this PR)
+## RMB Studio v3 · P7 Drive migration (this PR)
+- [x] `autoflow_send.autoflow_root()`: `RMB_STUDIO_ROOT` → `RMB_AUTOFLOW_ROOT` → the renamed sibling (`RMB_Studio` / `RMB_AutoFlow`) → `MyDrive/RMB_Studio` → `MyDrive/RMB_AutoFlow`. An old env value that names `RMB_AutoFlow` still finds `RMB_Studio` after the rename; any other missing path stays as given, so the 503 hint is unchanged
+- [x] `music_handoff.handoff_dir()`: songs keep going to `RMB_Video_Source/refmods/from_music/` while `refmods/` exists (the default). Only after rmb-video-colab `tools/migrate_layout.py --move-manual` moved it do they go to `RMB_Studio/00_Assets_Clone/from_music/`, the same file names, so Video Studio's @ menu is unchanged
+- [x] Notebook cell 6 sets `RMB_AUTOFLOW_ROOT` and `RMB_STUDIO_ROOT` to whichever of `MyDrive/RMB_Studio` / `MyDrive/RMB_AutoFlow` exists
+- [x] Manual mode unchanged: generation, library, Send to Video Studio and the CU ledger (still `MyDrive/ComfyUI/colab_cu_ledger.json`, moves in P8)
+- Tests: `test_music_handoff.py` 35 passed (8 new P7 checks) · `test_autoflow_send.py` 21 passed · `test_cu_ledger.py` 14 passed
+
+## RMB AutoFlow: send a song (merged)
 - [x] `autoflow_send.py`: master audio (.wav / .mp3, others converted to 48 kHz WAV) + `_song.json` (lyrics, style_prompt, bpm, duration_s, key, seed) + `_lyrics.txt` into `/RMB_AutoFlow/00_Inbox/`, written as `.part` then renamed
 - [x] `inbox_ticket` (mode mv, channel `rmb_music_button`, created_by `colab_music`) created through the State Broker `put_ticket`, HMAC-signed with `RMB_BROKER_SECRET`, idempotency key `ticket:{ticket_id}`; Broker unreachable → ticket file written into `00_Inbox/` instead
 - [x] `autoflow_broker.py`: byte-for-byte copy of `rmb-video-colab/studio/autoflow_broker.py`
