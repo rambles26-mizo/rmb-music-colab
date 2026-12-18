@@ -8,7 +8,7 @@
 3. If the Broker cannot be reached, the ticket file itself is written to 00_Inbox/ (n8n lists the inbox through the
    Broker, so it is still picked up once the Broker is back).
 
-Environment: RMB_AUTOFLOW_ROOT (default /content/drive/MyDrive/RMB_AutoFlow), RMB_BROKER_URL,
+Environment: RMB_STUDIO_ROOT / RMB_AUTOFLOW_ROOT (default: MyDrive/RMB_Studio, then MyDrive/RMB_AutoFlow), RMB_BROKER_URL,
              RMB_BROKER_TOKEN (= TOKEN_COLAB_MUSIC), RMB_BROKER_SECRET
 """
 from __future__ import annotations
@@ -32,8 +32,23 @@ MIME = {".wav": "audio/wav", ".mp3": "audio/mpeg"}
 PROJECT_NAME_RE = re.compile(r"[^A-Za-z0-9_-]+")
 
 
-def autoflow_root() -> Path:
-    return Path(os.environ.get("RMB_AUTOFLOW_ROOT", "/content/drive/MyDrive/RMB_AutoFlow"))
+ROOT_NAMES = ("RMB_Studio", "RMB_AutoFlow")   # RMB Studio v3 P7: RMB_AutoFlow renamed in place to RMB_Studio
+DEFAULT_PARENT = "/content/drive/MyDrive"
+
+
+def autoflow_root(env: Optional[dict] = None, parent: str = DEFAULT_PARENT) -> Path:
+    """RMB_STUDIO_ROOT / RMB_AUTOFLOW_ROOT that exists, else the renamed sibling (RMB_Studio / RMB_AutoFlow),
+    else MyDrive/RMB_Studio or MyDrive/RMB_AutoFlow, else the env value (or the old default)."""
+    env = os.environ if env is None else env
+    given = [Path(env[k]) for k in ("RMB_STUDIO_ROOT", "RMB_AUTOFLOW_ROOT") if env.get(k)]
+    for p in given:
+        if p.is_dir():
+            return p
+    for base in [p.parent for p in given if p.name in ROOT_NAMES] + ([] if given else [Path(parent)]):
+        for n in ROOT_NAMES:
+            if (base / n).is_dir():
+                return base / n
+    return given[0] if given else Path(parent) / ROOT_NAMES[1]
 
 
 def broker_from_env() -> BrokerClient:

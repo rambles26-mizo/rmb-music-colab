@@ -45,8 +45,32 @@ class HandoffError(RuntimeError):
     """The song could not be handed to Video Studio; nothing was left behind."""
 
 
-def handoff_dir(video_dir: Path) -> Path:
-    return Path(video_dir).joinpath(*HANDOFF_SUBDIR)
+ASSETS_DIR = "00_Assets_Clone"     # RMB Studio v3 P7: optional new home of refmods/ (ComfyUI input folder)
+
+
+def studio_assets_dir(env: Optional[dict] = None) -> Optional[Path]:
+    """<RMB_Studio>/00_Assets_Clone when it exists (RMB_STUDIO_ROOT / RMB_AUTOFLOW_ROOT or the renamed sibling)."""
+    env = os.environ if env is None else env
+    for k in ("RMB_STUDIO_ROOT", "RMB_AUTOFLOW_ROOT"):
+        v = env.get(k)
+        if not v:
+            continue
+        p = Path(v)
+        for root in (p, p.with_name("RMB_Studio")):
+            if (root / ASSETS_DIR).is_dir():
+                return root / ASSETS_DIR
+    return None
+
+
+def handoff_dir(video_dir: Path, assets_dir: Optional[Path] = None) -> Path:
+    """``<video_dir>/refmods/from_music`` while refmods/ is still there (the default);
+    after ``tools/migrate_layout.py --move-manual`` moved it, ``<RMB_Studio>/00_Assets_Clone/from_music``."""
+    legacy = Path(video_dir).joinpath(*HANDOFF_SUBDIR)
+    if not legacy.parent.is_dir():
+        a = Path(assets_dir) if assets_dir else studio_assets_dir()
+        if a is not None and a.is_dir():
+            return a / HANDOFF_SUBDIR[1]
+    return legacy
 
 
 # --------------------------------------------------------------------------- #

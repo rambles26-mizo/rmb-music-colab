@@ -172,5 +172,24 @@ if shutil.which("ffmpeg"):
 else:
     print("- ข้ามการทดสอบ BPM (ไม่มี ffmpeg)")
 
+# ---- RMB Studio v3 P7: RMB_AutoFlow renamed to RMB_Studio, refmods/ optionally moved to 00_Assets_Clone/
+import autoflow_send as af  # noqa: E402
+p7 = tmp / "p7"
+vid = p7 / "ComfyUI" / "RMB_Video_Source"
+(vid / "refmods").mkdir(parents=True)
+(p7 / "RMB_Studio" / "00_Assets_Clone").mkdir(parents=True)
+env = {"RMB_AUTOFLOW_ROOT": str(p7 / "RMB_AutoFlow")}
+ok(af.autoflow_root(env) == p7 / "RMB_Studio", "P7: RMB_AUTOFLOW_ROOT still names RMB_AutoFlow -> finds the renamed RMB_Studio")
+ok(af.autoflow_root({"RMB_STUDIO_ROOT": str(p7 / "RMB_Studio")}) == p7 / "RMB_Studio", "P7: RMB_STUDIO_ROOT wins")
+ok(af.autoflow_root({"RMB_AUTOFLOW_ROOT": str(p7 / "nope")}) == p7 / "nope", "P7: another missing name stays as given (clear 503)")
+ok(af.autoflow_root({}, str(p7)) == p7 / "RMB_Studio", "P7: no env -> MyDrive/RMB_Studio")
+ok(mh.handoff_dir(vid, p7 / "RMB_Studio" / "00_Assets_Clone") == vid / "refmods" / "from_music",
+   "P7: refmods/ still in RMB_Video_Source -> songs keep going there")
+(vid / "refmods").rmdir()
+ok(mh.handoff_dir(vid, p7 / "RMB_Studio" / "00_Assets_Clone") == p7 / "RMB_Studio" / "00_Assets_Clone" / "from_music",
+   "P7: refmods/ moved -> 00_Assets_Clone/from_music")
+ok(mh.studio_assets_dir(env) == p7 / "RMB_Studio" / "00_Assets_Clone", "P7: assets dir found from the old env name")
+ok(mh.handoff_dir(vid, p7 / "missing") == vid / "refmods" / "from_music", "P7: no assets dir -> old path (created on send)")
+
 print(f"\n{N} checks passed")
 shutil.rmtree(tmp)

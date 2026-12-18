@@ -22,7 +22,7 @@ Configuration is done with environment variables (all optional):
     RMB_CU_LEDGER        shared Colab CU ledger, default /content/drive/MyDrive/ComfyUI/colab_cu_ledger.json
                          (the same file rmb-video-colab uses; RMB_CU=0 turns CU tracking off)
     RMB_TZ               time zone for the ledger's daily totals (default Asia/Bangkok)
-    RMB_AUTOFLOW_ROOT    RMB AutoFlow folder on Drive (default /content/drive/MyDrive/RMB_AutoFlow)
+    RMB_AUTOFLOW_ROOT    RMB Studio / AutoFlow folder on Drive (RMB_STUDIO_ROOT wins; default MyDrive/RMB_Studio, then RMB_AutoFlow)
     RMB_BROKER_URL / RMB_BROKER_TOKEN (= TOKEN_COLAB_MUSIC) / RMB_BROKER_SECRET
                          State Broker used by the [🎬 ส่งเพลงเข้า AutoFlow] button
 """
