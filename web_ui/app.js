@@ -69,6 +69,13 @@
       deleted: "Moved to .trash on Drive", cancel: "Cancel", interrupted: "Render stopped", nothingRunning: "Nothing is rendering",
       st_queued: "QUEUED", st_running: "RENDERING", st_saving: "SAVING", st_done: "DONE", st_error: "ERROR", st_cancelled: "CANCELLED",
       free: "free", running: "running", pending: "pending", load: "load", copied: "Log copied", logConnected: "live log connected",
+      noServer: "STUDIO SERVER UNREACHABLE", connLost: "Cannot reach the studio server", connBack: "Studio server reachable again",
+      netError: "network error (tunnel down, DNS not ready or server stopped)", netTimeout: "no answer in time",
+      proxyNotFound: "from the proxy: link is stale or points to the wrong port; re-run Colab cell 6 and use the new link",
+      proxyDown: "from the tunnel / proxy: the studio server did not answer", proxySlow: "from the tunnel / proxy: the studio server was too slow",
+      connHelp: "Check that Colab cell 6 is still running; if its link changed, open the new one.",
+      comfyDown: "ComfyUI is not answering", wsDown: "live progress socket closed", wsFallback: "progress falls back to polling every few seconds",
+      logPolling: "Live log over HTTP polling (every 3 s)", logSseErr: "live log stream interrupted, retrying…", logBuffered: "stream buffered by the proxy",
       variantsLbl: "Variations", nothingLoaded: "Pick a track to play", audioErr: "The audio could not be loaded",
       inst: "BGM", vocal: "VOCAL", files: "files",
       presetNamePh: "Preset name", save: "Save", addPreset: "+ Save preset", presetSaved: "Preset saved", presetDeleted: "Preset deleted",
@@ -149,6 +156,13 @@
       deleted: "ย้ายไป .trash บน Drive แล้ว", cancel: "ยกเลิก", interrupted: "หยุดเรนเดอร์แล้ว", nothingRunning: "ไม่มีงานที่กำลังเรนเดอร์",
       st_queued: "รอคิว", st_running: "กำลังเรนเดอร์", st_saving: "กำลังบันทึก", st_done: "เสร็จ", st_error: "ผิดพลาด", st_cancelled: "ยกเลิก",
       free: "ว่าง", running: "กำลังทำ", pending: "รอ", load: "โหลด", copied: "คัดลอก Log แล้ว", logConnected: "เชื่อม Log สดแล้ว",
+      noServer: "ติดต่อเซิร์ฟเวอร์ไม่ได้", connLost: "ติดต่อเซิร์ฟเวอร์ Studio ไม่ได้", connBack: "ติดต่อเซิร์ฟเวอร์ Studio ได้อีกครั้ง",
+      netError: "เครือข่ายผิดพลาด (tunnel หลุด, DNS ยังไม่พร้อม หรือเซิร์ฟเวอร์หยุด)", netTimeout: "ไม่ตอบภายในเวลา",
+      proxyNotFound: "จาก proxy: ลิงก์เก่าหรือชี้ผิดพอร์ต ให้รันเซลล์ 6 ใน Colab ใหม่แล้วใช้ลิงก์ใหม่",
+      proxyDown: "จาก tunnel / proxy: เซิร์ฟเวอร์ Studio ไม่ตอบ", proxySlow: "จาก tunnel / proxy: เซิร์ฟเวอร์ Studio ตอบช้าเกินไป",
+      connHelp: "ตรวจว่าเซลล์ 6 ใน Colab ยังรันอยู่ ถ้าลิงก์เปลี่ยนให้เปิดลิงก์ใหม่",
+      comfyDown: "ComfyUI ไม่ตอบ", wsDown: "ช่องความคืบหน้าสด (WebSocket) ปิด", wsFallback: "จะดึงความคืบหน้าทุกไม่กี่วินาทีแทน",
+      logPolling: "Log สดแบบดึงทุก 3 วินาที (HTTP)", logSseErr: "สตรีม Log สะดุด กำลังลองใหม่…", logBuffered: "proxy กักสตรีมไว้",
       variantsLbl: "เวอร์ชัน", nothingLoaded: "เลือกเพลงเพื่อเล่น", audioErr: "โหลดไฟล์เสียงไม่ได้",
       inst: "BGM", vocal: "ร้อง", files: "ไฟล์",
       presetNamePh: "ชื่อพรีเซ็ต", save: "บันทึก", addPreset: "+ บันทึกพรีเซ็ต", presetSaved: "บันทึกพรีเซ็ตแล้ว", presetDeleted: "ลบพรีเซ็ตแล้ว",
@@ -266,9 +280,48 @@
     el.textContent = msg; el.className = "toast" + (err ? " err" : ""); el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, err ? 6500 : 3000);
   }
+  /** Server paths ("/api/x") resolved against the page, not the host root, so the studio also works
+   *  when a proxy serves it under a sub-path (e.g. https://host/proxy/8000/). Same result at the root. */
+  const rel = (path) => (/^[a-z]+:/i.test(path) ? path : String(path).replace(/^\/+/, ""));
+  const absUrl = (path) => new URL(rel(path), document.baseURI);
+  /** Last connection problem with the studio server (shown in the status pill, HUD and Monitor). */
+  const conn = { error: "", since: 0, told: false };
+  function connFail(msg) {
+    if (!conn.error) conn.since = Date.now();
+    conn.error = msg;
+    if (!conn.told) { conn.told = true; localLog("studio", "error", `${t("connLost")}: ${msg}`); }
+    document.dispatchEvent(new CustomEvent("rmb:conn", { detail: { ok: false, error: msg } }));
+  }
+  function connOk() {
+    if (conn.error) {
+      localLog("studio", "info", t("connBack"));
+      conn.error = ""; conn.told = false;
+      document.dispatchEvent(new CustomEvent("rmb:conn", { detail: { ok: true } }));
+    }
+  }
+  /** Status codes a reverse proxy (Cloudflare tunnel / Colab proxy) answers with when the studio itself did not. */
+  const PROXY_HINT = { 404: "proxyNotFound", 502: "proxyDown", 503: "proxyDown", 504: "proxySlow", 521: "proxyDown", 522: "proxySlow", 523: "proxyDown", 524: "proxySlow", 530: "proxyDown" };
   async function api(path, opts = {}) {
-    const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
-    const text = await res.text();
+    const { timeout = 20000, ...rest } = opts;
+    const ctl = window.AbortController ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
+    let res, text;
+    try {
+      res = await fetch(rel(path), { headers: { "Content-Type": "application/json" }, cache: "no-store", ...(ctl ? { signal: ctl.signal } : {}), ...rest });
+      text = await res.text();
+    } catch (ex) {
+      const msg = ex && ex.name === "AbortError" ? `${t("netTimeout")} (${Math.round(timeout / 1000)} s) · ${path}` : `${t("netError")} · ${path}`;
+      connFail(msg);
+      throw new Error(msg);
+    } finally { if (timer) clearTimeout(timer); }
+    // The studio answers errors as JSON ({"detail": ...}); a plain-text / HTML 404 or 5xx came from the proxy in between.
+    const fromProxy = !res.ok && (res.status === 404 || res.status >= 500) && !/^\s*\{/.test(text || "");
+    if (fromProxy) {
+      const msg = `HTTP ${res.status} ${t(PROXY_HINT[res.status] || "proxyDown")} · ${path}`;
+      connFail(msg);
+      throw new Error(msg);
+    }
+    connOk();
     let data; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!res.ok) {
       let msg = data && data.detail !== undefined ? data.detail : data;
@@ -1040,17 +1093,35 @@
   }
 
   // ================================================================== websocket (live progress)
-  let ws = null, wsRetry = 1000;
+  let ws = null, wsRetry = 1000, wsFails = 0, wsUpDown = false, wsDownTold = false, wsLive = false;
+  const d0 = (m) => m.data || {};
   function connectWs() {
     try {
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      ws = new WebSocket(`${proto}://${location.host}/ws?clientId=${encodeURIComponent(clientId)}`);
-      ws.onopen = () => { S.wsOk = true; wsRetry = 1000; renderStatus(); pollJobs(); };  // resync after a tunnel blip
-      ws.onclose = () => { S.wsOk = false; renderStatus(); setTimeout(connectWs, wsRetry); wsRetry = Math.min(wsRetry * 2, 15000); };
+      // wss:// on https pages (trycloudflare, Colab proxy), relative to the page so sub-path proxies work too
+      const u = absUrl(`ws?clientId=${encodeURIComponent(clientId)}`);
+      u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(u.href);
+      // The backoff resets only once ComfyUI's own messages flow: when ComfyUI is down the relay accepts
+      // and closes at once, and resetting on open made the page reconnect (and log) every second.
+      ws.onopen = () => { S.wsOk = true; S.wsErr = ""; renderStatus(); pollJobs(); };  // resync after a tunnel blip
+      ws.onclose = (ev) => {
+        const was = wsLive; S.wsOk = false; wsUpDown = false; wsLive = false;
+        if (was || ++wsFails === 3) {
+          // progress still arrives: the job list is polled over plain HTTP while the socket is down
+          S.wsErr = `${t("wsDown")} (code ${ev && ev.code != null ? ev.code : "?"})`;
+          localLog("ws", "warning", `${S.wsErr} · ${t("wsFallback")}`);
+        }
+        renderStatus(); schedulePoll(1500); setTimeout(connectWs, wsRetry); wsRetry = Math.min(wsRetry * 2, 15000);
+      };
       ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
       ws.onmessage = (ev) => {
         if (typeof ev.data !== "string") return;
         let m; try { m = JSON.parse(ev.data); } catch { return; }
+        if (m.type === "rmb_error") {           // ComfyUI unreachable behind the relay: say it once, back off
+          wsUpDown = true; S.wsOk = false; S.wsErr = d0(m).message || "ComfyUI websocket unavailable";
+          if (wsDownTold) { renderStatus(); return; }
+          wsDownTold = true;
+        } else { wsRetry = 1000; wsFails = 0; wsDownTold = false; wsLive = true; }
         onWs(m.type, m.data || {});
       };
     } catch { S.wsOk = false; setTimeout(connectWs, wsRetry); wsRetry = Math.min(wsRetry * 2, 15000); }
@@ -1102,7 +1173,8 @@
     const running = S.jobs.find((j) => j.status === "running" || j.status === "saving");
     const queued = S.jobs.filter((j) => j.status === "queued").length;
     let led = "ok", text = t("ready");
-    if (!h) { led = ""; text = t("connecting"); }
+    if (conn.error) { led = "down"; text = t("noServer"); }
+    else if (!h) { led = ""; text = t("connecting"); }
     else if (!online) { led = "down"; text = t("offline"); }
     else if (h.checkpoint_found === false) { led = "down"; text = t("noModel"); }
     if (online && running) { const info = jobInfo(running); led = "busy"; text = `${t("rendering")} ${Math.max(1, info.idx + 1)}/6 · ${info.pct}%`; }
@@ -1111,9 +1183,20 @@
     $("#status-text").textContent = text;
     $("#status-gpu").textContent = gpuShort();
     $("#monitor-led").className = "led led-mini " + (S.wsOk && online ? "ok" : online ? "busy" : h ? "down" : "");
-    $("#status-pill").title = `${t("statusTip")}${h && h.error ? ` · ${h.error}` : ""}`;
+    $("#status-pill").title = `${t("statusTip")}${conn.error ? ` · ${conn.error}` : h && h.error ? ` · ${h.error}` : ""}${S.wsErr && !S.wsOk ? ` · ${S.wsErr}` : ""}`;
+    renderConnBanner();
     // background tabs: progress in the tab title
     document.title = running ? `${jobInfo(running).pct}% · ${t("rendering")} — RMB` : queued ? `${t("queued")} — RMB` : doneTitle || BASE_TITLE;
+  }
+  /** One clear line in the Monitor drawer instead of a wall of "—" when the studio cannot be reached. */
+  function renderConnBanner() {
+    const el = $("#m-conn"); if (!el) return;
+    const h = S.health;
+    let msg = "";
+    if (conn.error) msg = `${t("noServer")}: ${conn.error}. ${t("connHelp")}`;
+    else if (h && !h.comfy) msg = `${t("comfyDown")}${h.error ? `: ${h.error}` : ""}`;
+    else if (S.logMode === "poll") msg = t("logPolling");
+    el.textContent = msg; el.hidden = !msg;
   }
   async function checkHealth() {
     try { S.health = await api("/api/health"); } catch (ex) { S.health = { comfy: false, error: ex.message }; }
@@ -1132,14 +1215,25 @@
     el.parentElement.classList.toggle("crit", f >= 0.9);
   }
   function renderMonitor() {
+    renderConnBanner();
     const st = S.stats; if (!st) return;
+    if (st.unreachable) {
+      ["#m-gpu", "#m-ram", "#m-drive", "#m-engine"].forEach((s) => { $(s).textContent = t("offline"); });
+      ["#m-vram", "#m-load", "#m-disk", "#m-queue", "#m-torch"].forEach((s) => { $(s).textContent = "—"; });
+      return;
+    }
     const dev = st.devices && st.devices[0];
     if (dev && dev.vram_total) {
       const used = dev.vram_total - (dev.vram_free || 0);
       $("#m-gpu").textContent = (dev.name || "GPU").replace(/^cuda:\d+\s*/, "").replace(/\s*:\s*\w+$/, "");
       $("#m-vram").textContent = `VRAM ${gb(used)} / ${gb(dev.vram_total)} GB`;
       setBar("#m-vram-bar", used / dev.vram_total);
-    } else { $("#m-gpu").textContent = st.comfy ? "CPU" : "—"; $("#m-vram").textContent = "VRAM —"; setBar("#m-vram-bar", 0); }
+    } else {
+      const g = st.gpu || {};  // ComfyUI down: nvidia-smi still tells the GPU
+      $("#m-gpu").textContent = g.name ? String(g.name).replace(/^NVIDIA\s+/i, "") : st.comfy ? "CPU" : t("offline");
+      $("#m-vram").textContent = g.mem_total ? `VRAM ${gb(g.mem_used)} / ${gb(g.mem_total)} GB` : "VRAM —";
+      setBar("#m-vram-bar", g.mem_total ? g.mem_used / g.mem_total : 0);
+    }
     if (st.ram && st.ram.total) {
       const used = st.ram.total - st.ram.free;
       $("#m-ram").textContent = `${gb(used)} / ${gb(st.ram.total)} GB`;
@@ -1153,13 +1247,14 @@
     } else { $("#m-drive").textContent = "—"; setBar("#m-drive-bar", 0); }
     $("#m-disk").textContent = st.disk ? `Colab disk ${gb(st.disk.free)} GB ${t("free")}` : "—";
     const sys = st.system || {};
-    $("#m-engine").textContent = st.comfy ? `ComfyUI ${sys.comfyui_version || ""}`.trim() : t("offline");
+    $("#m-engine").textContent = st.comfy ? `ComfyUI ${sys.comfyui_version || ""}`.trim() : `ComfyUI ${t("offline")}`;
+    $("#m-engine").title = st.comfy ? "" : st.error || "";
     $("#m-torch").textContent = sys.pytorch_version ? `torch ${sys.pytorch_version}` : "—";
     const q = st.queue || {};
     $("#m-queue").textContent = `${q.running || 0} ${t("running")} · ${q.pending || 0} ${t("pending")}`;
   }
   async function pollStats() {
-    try { S.stats = await api("/api/stats"); } catch { S.stats = { comfy: false }; }
+    try { S.stats = await api("/api/stats"); } catch (ex) { S.stats = { comfy: false, unreachable: true, error: ex.message }; }
     if ($("#monitor").classList.contains("open")) renderMonitor();
     renderStatus(); if (S.jobs.some(isActive)) renderRender();
     setTimeout(pollStats, S.jobs.some(isActive) || $("#monitor").classList.contains("open") ? 2500 : 8000);
@@ -1247,13 +1342,44 @@
       ta.remove();
     }
   });
+  // Live log: Server-Sent Events first. Some proxies buffer or drop event streams, so when the
+  // stream errors out (or stays silent) the log switches to polling /api/logs every 3 s instead.
+  let logLastT = 0, logPollTimer = null, logSseErrors = 0, logGotData = false;
+  const noteLogT = (item) => { if (item && item.t > logLastT) logLastT = item.t; };
+  function startLogPolling(reason) {
+    if (S.logMode === "poll") return;
+    S.logMode = "poll";
+    try { if (logES) logES.close(); } catch { /* ignore */ }
+    logES = null;
+    localLog("studio", "warning", `${t("logPolling")}${reason ? ` (${reason})` : ""}`);
+    renderConnBanner();
+    pollLog();
+  }
+  async function pollLog() {
+    clearTimeout(logPollTimer);
+    try {
+      const items = await api(`/api/logs?limit=${logLastT ? 300 : 200}`, { timeout: 10000 });
+      (items || []).filter((i) => i && i.t > logLastT).forEach((i) => { addLog(i); noteLogT(i); });
+    } catch { /* connFail() already reported it */ }
+    logPollTimer = setTimeout(pollLog, document.hidden ? 10000 : 3000);
+  }
   function connectLog() {
-    if (!window.EventSource) { localLog("studio", "warning", "EventSource not supported by this browser"); return; }
+    if (!window.EventSource) { startLogPolling("EventSource unsupported"); return; }
     try { if (logES) logES.close(); } catch { /* ignore */ }
     let first = true;
-    logES = new EventSource("/api/logs/stream?backlog=200");
+    S.logMode = "sse";
+    logES = new EventSource(rel("/api/logs/stream?backlog=200"));
     logES.onopen = () => { if (first) { localLog("studio", "info", t("logConnected")); first = false; } };
-    logES.onmessage = (ev) => { try { addLog(JSON.parse(ev.data)); } catch { /* ignore */ } };
+    logES.onmessage = (ev) => { try { const item = JSON.parse(ev.data); logGotData = true; logSseErrors = 0; addLog(item); noteLogT(item); } catch { /* ignore */ } };
+    logES.onerror = () => {
+      if (S.logMode !== "sse") return;
+      logSseErrors++;
+      if (logSseErrors === 1) localLog("studio", "warning", t("logSseErr"));
+      // EventSource retries by itself; after 3 failures in a row stop retrying and poll instead
+      if (logSseErrors >= 3) startLogPolling("SSE");
+    };
+    // The server sends a backlog straight away; nothing within 8 s means the stream is being buffered.
+    setTimeout(() => { if (S.logMode === "sse" && !logGotData) startLogPolling(t("logBuffered")); }, 8000);
   }
   const lastPct = {};
   function wsToLog(type, d) {
@@ -1319,7 +1445,7 @@
           <div class="trk-meta">${trackBadges(tr, true)}</div></div>
         <div class="trk-acts">
           <button type="button" class="ibtn star${tr.favorite ? " on" : ""}" data-act="star" title="${esc(t("star"))}" aria-label="${esc(t("star"))}" aria-pressed="${tr.favorite ? "true" : "false"}">${tr.favorite ? "★" : "☆"}</button>
-          <a class="ibtn" href="${esc(tr.url)}?download=true" download="${esc(tr.name)}" title="${esc(t("download"))}" aria-label="${esc(t("download"))}">⤓</a>
+          <a class="ibtn" href="${esc(rel(tr.url))}?download=true" download="${esc(tr.name)}" title="${esc(t("download"))}" aria-label="${esc(t("download"))}">⤓</a>
           <button type="button" class="ibtn reuse" data-act="reuse" title="${esc(t("reuse"))}">↺ <span>${esc(t("reuse"))}</span></button>
           <button type="button" class="ibtn video${S.sentVideo.has(tr.name) ? " sent" : ""}" data-act="video" title="${esc(t("sendVideo"))}">🎬 <span>${esc(S.sentVideo.has(tr.name) ? "✓" : "Video")}</span></button>
           <button type="button" class="ibtn autoflow${tr.autoflow ? " sent" : ""}" data-act="autoflow" title="${esc(t("sendAf"))}">🎬 <span>${esc(tr.autoflow ? "✓ AutoFlow" : "AutoFlow")}</span></button>
@@ -1461,11 +1587,12 @@
     const m = S.media.find((x) => x.url === row.dataset.url); if (!m) return;
     S.mediaSel = m.url;
     const view = $("#media-view");
-    const player = m.kind === "video" ? `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`
-      : m.kind === "image" ? `<img src="${esc(m.url)}" alt="${esc(m.name)}">`
-        : `<audio src="${esc(m.url)}" controls preload="metadata"></audio>`;
+    const mu = rel(m.url);
+    const player = m.kind === "video" ? `<video src="${esc(mu)}" controls playsinline preload="metadata"></video>`
+      : m.kind === "image" ? `<img src="${esc(mu)}" alt="${esc(m.name)}">`
+        : `<audio src="${esc(mu)}" controls preload="metadata"></audio>`;
     view.innerHTML = `${player}<div class="inline"><span>${esc(m.root === "music" ? "RMB_Music_Output" : "RMB_Video_Source")}/${esc(m.path)}</span>
-      <a class="btn btn-ghost btn-sm" href="${esc(m.url)}&download=true" download="${esc(m.name)}">⤓ ${esc(t("download"))}</a></div>`;
+      <a class="btn btn-ghost btn-sm" href="${esc(mu)}&download=true" download="${esc(m.name)}">⤓ ${esc(t("download"))}</a></div>`;
     view.hidden = false;
     renderMedia();
   });
@@ -1492,7 +1619,7 @@
     const t0 = sameBatch ? audio.currentTime : 0;
     const wasPlaying = sameBatch ? !audio.paused : true;
     S.current = tr;
-    audio.src = tr.url; audio.playbackRate = Number($("#speed").value);
+    audio.src = rel(tr.url); audio.playbackRate = Number($("#speed").value);
     if (t0) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = Math.min(t0, (audio.duration || t0) - 0.25); } catch { /* ignore */ } }, { once: true });
     if (!sameBatch) resetDisc();
     if (wasPlaying) audio.play().catch(() => { /* autoplay policy: the user can press play */ });
@@ -1733,7 +1860,7 @@
   }
 
   // ================================================================== bridge for hud.js (top HUD + Dashboard)
-  window.RMB = { S, t, api, esc, toast, gb, store, gemini: () => gmState, lang: () => lang };
+  window.RMB = { S, t, api, esc, toast, gb, store, gemini: () => gmState, lang: () => lang, conn: () => conn.error };
 
   // ================================================================== boot
   try { loadUi(JSON.parse(store.get("rmb.patch", "null"))); } catch { /* fresh start */ }
