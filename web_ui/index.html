@@ -364,7 +364,10 @@
           <div class="now-title" id="now-title">—</div>
           <div class="badges" id="now-badges"></div>
           <div class="variants" id="variants" hidden></div>
-          <button type="button" class="ibtn autoflow" id="now-autoflow" hidden>🎬 <span data-i18n="sendAf">ส่งเพลงเข้า AutoFlow</span></button>
+          <div class="now-acts" id="now-acts" hidden>
+            <button type="button" class="ibtn cover-btn" id="now-cover">🎨 <span data-i18n="coverBtn">ทำปกอัลบั้ม</span></button>
+            <button type="button" class="ibtn autoflow" id="now-autoflow" hidden>🎬 <span data-i18n="sendAf">ส่งเพลงเข้า AutoFlow</span></button>
+          </div>
         </div>
 
         <div class="wave-wrap">
@@ -562,6 +565,45 @@
     <div class="af-acts"><button type="button" class="ibtn" id="af-cancel" data-i18n="afCancel">ยกเลิก</button>
       <button type="submit" class="btn btn-cyan" id="af-go" data-i18n="afGo">ส่งเข้า AutoFlow</button></div>
   </form>
+</dialog>
+<dialog id="cover-dlg" class="cover-dlg" aria-labelledby="cover-h">
+  <div class="cover-head">
+    <h3 id="cover-h">🎨 <span data-i18n="coverTitle">สร้างปกอัลบั้ม (1024×1024)</span></h3>
+    <button type="button" class="ibtn" id="cover-close" aria-label="Close">✕</button>
+  </div>
+  <p class="af-song" id="cover-song"></p>
+  <div class="cover-preview-wrap">
+    <canvas id="cover-canvas" class="cover-canvas" width="1024" height="1024"></canvas>
+  </div>
+  <div class="cover-controls">
+    <div class="cover-mode-row">
+      <div class="seg seg-sm" id="cover-mode">
+        <button type="button" data-cmode="song" class="on" data-i18n="coverSong">🎵 เกี่ยวกับเพลง</button>
+        <button type="button" data-cmode="general" data-i18n="coverGeneral">🖼 ภาพทั่วไป</button>
+      </div>
+      <label class="check"><input id="cover-text" type="checkbox" checked> <span data-i18n="coverShowText">ใส่ชื่อเพลงบนปก</span></label>
+    </div>
+    <div class="cover-themes" id="cover-themes">
+      <button type="button" data-ctheme="auto" class="on" data-i18n="ctAuto">✨ สุ่มเข้ากับเพลง</button>
+      <button type="button" data-ctheme="neon">Neon Stage</button>
+      <button type="button" data-ctheme="sunset">Retro Sunset</button>
+      <button type="button" data-ctheme="aurora">Dreamy Aurora</button>
+      <button type="button" data-ctheme="vinyl">Classic Vinyl</button>
+      <button type="button" data-ctheme="lofi">Lo-Fi Night</button>
+      <button type="button" data-ctheme="prism">Prism Art</button>
+    </div>
+    <p class="cover-status" id="cover-status"></p>
+    <div class="cover-actions">
+      <div class="cover-actions-l">
+        <button type="button" class="btn btn-ghost btn-sm" id="cover-rand">🎲 <span data-i18n="coverRand">สุ่มปกใหม่</span></button>
+        <button type="button" class="btn btn-ghost btn-sm" id="cover-ai">✨ <span data-i18n="coverAi">เจนปก AI</span></button>
+      </div>
+      <div class="cover-actions-r">
+        <button type="button" class="btn btn-ghost btn-sm" id="cover-dl">⤓ PNG</button>
+        <button type="button" class="btn btn-primary btn-sm" id="cover-save">💾 <span data-i18n="coverSave">บันทึกปกนี้</span></button>
+      </div>
+    </div>
+  </div>
 </dialog>
 </body>
 </html>

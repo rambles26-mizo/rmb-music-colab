@@ -107,6 +107,11 @@
       hoursShort: "h", minShort: "min", daysShort: "days", updated: "updated", favorites: "Favorites", favEmpty: "No starred tracks yet. Tap ☆ on a track to keep it here.",
       star: "Star / unstar (saved on Drive)", starred: "★ Starred", unstarred: "Unstarred",
       catAll: "All", catPop: "Pop & Folk", catRock: "Rock & Metal", catElectronic: "Electronic", catUrban: "Hip-Hop & R&B", catAsia: "Asian", catInst: "Instrumental",
+      reuseShort: "Reuse", coverBtn: "Cover Art", coverShort: "Cover", coverTitle: "Album Cover Studio (1024×1024)",
+      coverSong: "🎵 Song-themed", coverGeneral: "🖼 General Art", coverShowText: "Show title on cover", ctAuto: "✨ Match song",
+      coverRand: "Randomize", coverAi: "AI Cover (Gemini)", coverSave: "Save Cover", coverSaved: "Cover art saved to Drive",
+      coverGenAi: "Generating AI cover with Gemini…", coverAiOk: "AI cover ready! Click Save Cover to keep on Drive",
+      coverAiFallback: "Gemini image model unavailable — generated styled cover instead",
     },
     th: {
       statusTip: "เปิดมอนิเตอร์และ Log สด", themeGlass: "กลาส", themePunk: "นีออนพังก์", themeLight: "สว่าง", monitor: "มอนิเตอร์ & Log",
@@ -195,6 +200,11 @@
       hoursShort: "ชม.", minShort: "นาที", daysShort: "วัน", updated: "อัปเดต", favorites: "รายการโปรด", favEmpty: "ยังไม่มีเพลงที่ติดดาว แตะ ☆ ที่เพลงเพื่อเก็บไว้ที่นี่",
       star: "ติดดาว / เอาดาวออก (บันทึกบน Drive)", starred: "★ ติดดาวแล้ว", unstarred: "เอาดาวออกแล้ว",
       catAll: "ทั้งหมด", catPop: "ป็อป & โฟล์ก", catRock: "ร็อก & เมทัล", catElectronic: "อิเล็กทรอนิก", catUrban: "ฮิปฮอป & R&B", catAsia: "เอเชีย", catInst: "บรรเลง",
+      reuseShort: "ใช้ซ้ำ", coverBtn: "ทำปกอัลบั้ม", coverShort: "ปก", coverTitle: "สร้างปกอัลบั้ม (1024×1024)",
+      coverSong: "🎵 เกี่ยวกับเพลง", coverGeneral: "🖼 ภาพทั่วไป", coverShowText: "ใส่ชื่อเพลงบนปก", ctAuto: "✨ สุ่มเข้ากับเพลง",
+      coverRand: "สุ่มปกใหม่", coverAi: "เจนปก AI (Gemini)", coverSave: "บันทึกปกนี้", coverSaved: "บันทึกปกอัลบั้มลง Drive แล้ว",
+      coverGenAi: "กำลังให้ Gemini AI วาดปกอัลบั้ม…", coverAiOk: "ได้ปก AI แล้ว! กด บันทึกปกนี้ เพื่อเก็บลง Drive",
+      coverAiFallback: "โมเดลภาพ Gemini ยังไม่พร้อม — สุ่มปกกราฟิกสวยงามให้แทนแล้ว",
     },
   };
   let lang = store.get("rmb.lang") || ((navigator.language || "").toLowerCase().startsWith("th") ? "th" : "en");
@@ -1435,6 +1445,25 @@
     if (s.variation && s.batch) b.push(`<span class="badge a">v${esc(s.variation)}</span>`);
     return b.join("");
   }
+  // Deterministic colorful gradient + emblem for tracks without a saved .cover.png yet
+  const COVER_GRADS = [
+    ["#ff2a85", "#4c1d95", "#0ea5e9", "♪"],
+    ["#f97316", "#ec4899", "#312e81", "♫"],
+    ["#06b6d4", "#3b82f6", "#6d28d9", "✦"],
+    ["#10b981", "#0f766e", "#1e1b4b", "◈"],
+    ["#f59e0b", "#db2777", "#1e293b", "◉"],
+    ["#8b5cf6", "#ec4899", "#0f172a", "✺"],
+  ];
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function trackThumbStyle(tr) {
+    const g = COVER_GRADS[hashStr(tr.title || tr.name || "rmb") % COVER_GRADS.length];
+    return { bg: `linear-gradient(135deg, ${g[0]}, ${g[1]} 55%, ${g[2]})`, icon: g[3] };
+  }
+
   function renderTracks() {
     const ol = $("#tracks"); if (!ol) return;
     $("#n-tracks").textContent = S.library.length;
@@ -1447,14 +1476,26 @@
     const playing = S.current && !audio.paused;
     ol.innerHTML = rows.map((tr) => {
       const cur = S.current && S.current.name === tr.name;
+      const th = trackThumbStyle(tr);
+      const artHtml = tr.cover_url
+        ? `<img src="${esc(rel(tr.cover_url))}" alt="" loading="lazy">`
+        : `<span class="trk-thumb-art" style="background:${th.bg}">${th.icon}</span>`;
       return `<li class="trk${cur ? " current" : ""}${tr.favorite ? " fav" : ""}" data-name="${esc(tr.name)}">
-        <button type="button" class="trk-play" data-act="play" title="${esc(t("play"))}" aria-label="${esc(t("play"))}">${cur && playing ? "❚❚" : "▶"}</button>
-        <div class="trk-info"><div class="trk-title" title="${esc((tr.settings || {}).caption || tr.name)}">${esc(tr.title || tr.name)}</div>
-          <div class="trk-meta">${trackBadges(tr, true)}</div></div>
+        <div class="trk-top">
+          <button type="button" class="trk-thumb trk-play" data-act="play" title="${esc(t("play"))}" aria-label="${esc(t("play"))}">
+            ${artHtml}
+            <span class="trk-play-ov">${cur && playing ? "❚❚" : "▶"}</span>
+          </button>
+          <div class="trk-info">
+            <div class="trk-title" title="${esc(tr.title || tr.name)}">${esc(tr.title || tr.name)}</div>
+            <div class="trk-meta">${trackBadges(tr, true)}</div>
+          </div>
+        </div>
         <div class="trk-acts">
           <button type="button" class="ibtn star${tr.favorite ? " on" : ""}" data-act="star" title="${esc(t("star"))}" aria-label="${esc(t("star"))}" aria-pressed="${tr.favorite ? "true" : "false"}">${tr.favorite ? "★" : "☆"}</button>
           <a class="ibtn" href="${esc(rel(tr.url))}?download=true" download="${esc(tr.name)}" title="${esc(t("download"))}" aria-label="${esc(t("download"))}">⤓</a>
-          <button type="button" class="ibtn reuse" data-act="reuse" title="${esc(t("reuse"))}">↺ <span>${esc(t("reuse"))}</span></button>
+          <button type="button" class="ibtn cover-btn" data-act="cover" title="${esc(t("coverBtn"))}">🎨 <span>${esc(t("coverShort"))}</span></button>
+          <button type="button" class="ibtn reuse" data-act="reuse" title="${esc(t("reuse"))}">↺ <span>${esc(t("reuseShort"))}</span></button>
           <button type="button" class="ibtn video${S.sentVideo.has(tr.name) ? " sent" : ""}" data-act="video" title="${esc(t("sendVideo"))}">🎬 <span>${esc(S.sentVideo.has(tr.name) ? "✓" : "Video")}</span></button>
           <button type="button" class="ibtn autoflow${tr.autoflow ? " sent" : ""}" data-act="autoflow" title="${esc(t("sendAf"))}">🎬 <span>${esc(tr.autoflow ? "✓ AutoFlow" : "AutoFlow")}</span></button>
           <button type="button" class="ibtn del" data-act="del" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">✕</button>
@@ -1470,6 +1511,8 @@
     const act = btn ? btn.dataset.act : (e.target.closest(".trk-info") ? "play" : "");
     if (act === "play") {
       if (S.current && S.current.name === tr.name) togglePlay(); else playTrack(tr);
+    } else if (act === "cover") {
+      openCoverStudio(tr);
     } else if (act === "reuse") {
       reuse(tr);
     } else if (act === "star") {
@@ -1512,6 +1555,310 @@
     S.favOnly = b.dataset.fav === "fav"; store.set("rmb.favOnly", S.favOnly ? "1" : "0"); renderTracks();
   });
   $("#search").addEventListener("input", (e) => { S.filter = e.target.value; renderTracks(); });
+
+  // ================================================================== Album Cover Art Studio (1024x1024)
+  let covTrack = null, covMode = "song", covTheme = "auto", covSeed = 1, covAiImg = null;
+  function covPrng(seed) {
+    let a = seed >>> 0;
+    return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let z = Math.imul(a ^ (a >>> 15), 1 | a); z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z; return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  }
+  function inferCoverTheme(tr) {
+    const cap = `${tr.title || ""} ${(tr.settings || {}).caption || ""}`.toLowerCase();
+    if (/synth|city pop|80s|retro|vapor|sunset|drive/.test(cap)) return "sunset";
+    if (/lofi|lo-fi|chill|rain|jazz|study|ambient|ballad|piano/.test(cap)) return "lofi";
+    if (/rock|metal|punk|edm|cyber|pop-rock|anthem|anime|energetic/.test(cap)) return "neon";
+    if (/folk|acoustic|vintage|classic|soul|luk thung/.test(cap)) return "vinyl";
+    if (/dream|ethereal|orchestra|cinematic|star|sky/.test(cap)) return "aurora";
+    return ["neon", "sunset", "aurora", "vinyl", "lofi", "prism"][hashStr(tr.name || "rmb") % 6];
+  }
+  const COVER_PALETTES = {
+    neon:   [["#090914", "#3b0764", "#ff2a85", "#00f0ff"], ["#0a0618", "#1e1b4b", "#f43f5e", "#38bdf8"]],
+    sunset: [["#1b0b2e", "#9d174d", "#f97316", "#fde047"], ["#130a2a", "#7c2d12", "#ec4899", "#fbbf24"]],
+    aurora: [["#061420", "#0f766e", "#38bdf8", "#c084fc"], ["#0b1026", "#1d4ed8", "#2dd4bf", "#f472b6"]],
+    vinyl:  [["#18110c", "#78350f", "#d97706", "#fef3c7"], ["#14141c", "#3f3f46", "#e11d48", "#fde68a"]],
+    lofi:   [["#0f172a", "#312e81", "#818cf8", "#fb923c"], ["#141824", "#1e3a5f", "#38bdf8", "#fca5a5"]],
+    prism:  [["#0c0a1d", "#4f46e5", "#ec4899", "#22d3ee"], ["#111827", "#7c3aed", "#10b981", "#f59e0b"]],
+  };
+  function drawCoverCanvas() {
+    const cv = $("#cover-canvas"); if (!cv || !covTrack) return;
+    const g = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const showText = $("#cover-text").checked;
+    const cleanTitle = (covTrack.title || covTrack.name || "RMB Track").replace(/\s*\(v\d\)$/, "");
+    const u = ((covTrack.settings || {}).ui) || {};
+    const subLine = [u.bpm ? `${u.bpm} BPM` : "", u.key || "", covTrack.duration_sec ? mmss(covTrack.duration_sec) : ""].filter(Boolean).join("  ·  ");
+
+    if (covAiImg) {
+      g.clearRect(0, 0, W, H);
+      const ir = covAiImg.width / Math.max(1, covAiImg.height);
+      const sx = ir > 1 ? (covAiImg.width - covAiImg.height) / 2 : 0;
+      const sy = ir < 1 ? (covAiImg.height - covAiImg.width) / 2 : 0;
+      const side = Math.min(covAiImg.width, covAiImg.height);
+      g.drawImage(covAiImg, sx, sy, side, side, 0, 0, W, H);
+    } else {
+      const activeTheme = covTheme === "auto"
+        ? (covMode === "song" ? inferCoverTheme(covTrack) : ["neon", "sunset", "aurora", "vinyl", "lofi", "prism"][covSeed % 6])
+        : covTheme;
+      const rand = covPrng(covSeed ^ hashStr(covTrack.name || ""));
+      const palList = COVER_PALETTES[activeTheme] || COVER_PALETTES.neon;
+      const pal = palList[Math.floor(rand() * palList.length)];
+
+      // Base gradient
+      const bg = g.createLinearGradient(0, 0, W * (0.4 + rand() * 0.6), H);
+      bg.addColorStop(0, pal[0]); bg.addColorStop(0.55, pal[1]); bg.addColorStop(1, pal[0]);
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      // Ambient glowing orbs
+      for (let i = 0; i < 4; i++) {
+        const cx = W * (0.15 + rand() * 0.7), cy = H * (0.15 + rand() * 0.65), r = W * (0.25 + rand() * 0.35);
+        const og = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+        og.addColorStop(0, (i % 2 === 0 ? pal[2] : pal[3]) + "99");
+        og.addColorStop(1, "transparent");
+        g.fillStyle = og; g.fillRect(0, 0, W, H);
+      }
+
+      // Theme-specific artwork motif
+      g.save();
+      if (activeTheme === "sunset") {
+        // Retro sun + horizon grid
+        const sunY = H * 0.42, sunR = W * 0.24;
+        const sg = g.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+        sg.addColorStop(0, pal[3]); sg.addColorStop(1, pal[2]);
+        g.fillStyle = sg; g.beginPath(); g.arc(W / 2, sunY, sunR, 0, Math.PI * 2); g.fill();
+        g.fillStyle = pal[0];
+        for (let k = 0; k < 6; k++) g.fillRect(W / 2 - sunR - 10, sunY + k * 24 + 14, sunR * 2 + 20, 4 + k * 2.4);
+        g.strokeStyle = pal[3] + "55"; g.lineWidth = 2;
+        for (let y = H * 0.58; y < H; y += 36) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+        for (let x = -W; x <= W * 2; x += 110) { g.beginPath(); g.moveTo(W / 2, H * 0.56); g.lineTo(x, H); g.stroke(); }
+      } else if (activeTheme === "vinyl") {
+        // Warm studio vinyl silhouette + concentric grooves
+        const cy = H * 0.44;
+        g.fillStyle = "#0b0b10"; g.beginPath(); g.arc(W / 2, cy, 310, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "rgba(255,255,255,0.09)"; g.lineWidth = 2;
+        for (let r = 135; r <= 295; r += 12) { g.beginPath(); g.arc(W / 2, cy, r, 0, Math.PI * 2); g.stroke(); }
+        const lg = g.createLinearGradient(W / 2 - 110, cy - 110, W / 2 + 110, cy + 110);
+        lg.addColorStop(0, pal[2]); lg.addColorStop(1, pal[3]);
+        g.fillStyle = lg; g.beginPath(); g.arc(W / 2, cy, 112, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#0b0b10"; g.beginPath(); g.arc(W / 2, cy, 22, 0, Math.PI * 2); g.fill();
+      } else if (activeTheme === "prism") {
+        // Geometric glowing prism & rings
+        g.strokeStyle = pal[3] + "cc"; g.lineWidth = 5;
+        for (let k = 0; k < 5; k++) {
+          const sz = 140 + k * 62;
+          g.save(); g.translate(W / 2, H * 0.44); g.rotate((rand() - 0.5) * 0.9 + k * 0.22);
+          g.strokeStyle = (k % 2 ? pal[2] : pal[3]) + "aa";
+          g.strokeRect(-sz / 2, -sz / 2, sz, sz);
+          g.restore();
+        }
+      } else {
+        // Neon / Aurora / Lo-Fi: layered fluid soundwaves + starlight particles
+        for (let wv = 0; wv < 5; wv++) {
+          g.beginPath();
+          const baseY = H * (0.34 + wv * 0.08), amp = 34 + rand() * 55, freq = 0.004 + rand() * 0.007, ph = rand() * Math.PI * 2;
+          g.moveTo(0, baseY);
+          for (let x = 0; x <= W; x += 12) g.lineTo(x, baseY + Math.sin(x * freq + ph) * amp * Math.sin((x / W) * Math.PI));
+          g.strokeStyle = (wv % 2 === 0 ? pal[2] : pal[3]) + (wv === 2 ? "ee" : "77");
+          g.lineWidth = wv === 2 ? 7 : 3;
+          g.stroke();
+        }
+        // Starlight / bokeh dots
+        for (let s = 0; s < 55; s++) {
+          g.fillStyle = (s % 3 === 0 ? pal[3] : "#ffffff") + (s % 2 ? "aa" : "55");
+          g.beginPath(); g.arc(rand() * W, rand() * H * 0.85, 1.5 + rand() * 5.5, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.restore();
+
+      // Subtle music equalizer bars in song-themed mode
+      if (covMode === "song") {
+        const bars = 36, bw = (W - 180) / bars;
+        for (let i = 0; i < bars; i++) {
+          const bh = 22 + Math.pow(rand(), 1.3) * 115;
+          g.fillStyle = i % 2 === 0 ? pal[2] + "99" : pal[3] + "99";
+          g.fillRect(90 + i * bw, H * 0.67 - bh / 2, bw * 0.56, bh);
+        }
+      }
+    }
+
+    // Bottom readability scrim + clean typography if enabled
+    if (showText) {
+      const sc = g.createLinearGradient(0, H * 0.58, 0, H);
+      sc.addColorStop(0, "rgba(6,8,16,0)");
+      sc.addColorStop(1, "rgba(6,8,16,0.88)");
+      g.fillStyle = sc; g.fillRect(0, H * 0.58, W, H * 0.42);
+
+      // Corner brand tag
+      g.fillStyle = "rgba(255,255,255,0.72)";
+      g.font = '700 26px "JetBrains Mono", monospace';
+      g.fillText("RMB // ACE MUSIC", 64, 86);
+
+      // Track title (auto-wrap up to 2 lines)
+      g.fillStyle = "#ffffff";
+      g.font = '700 66px "IBM Plex Sans Thai", "Space Grotesk", sans-serif';
+      const maxW = W - 128;
+      let line1 = cleanTitle, line2 = "";
+      if (g.measureText(cleanTitle).width > maxW) {
+        const words = cleanTitle.split(/(\s+|-)/);
+        line1 = "";
+        for (const w of words) {
+          if (g.measureText(line1 + w).width <= maxW) line1 += w;
+          else line2 += w;
+        }
+        line1 = line1.trim(); line2 = line2.trim();
+        while (line2 && g.measureText(line2 + "…").width > maxW) line2 = line2.slice(0, -1);
+        if (line2 && line2.length < cleanTitle.length) line2 = line2.trim();
+      }
+      if (line2) {
+        g.fillText(line1, 64, H - 178, maxW);
+        g.fillText(line2, 64, H - 104, maxW);
+      } else {
+        g.fillText(line1, 64, H - 118, maxW);
+      }
+      if (subLine && covMode === "song") {
+        g.fillStyle = "rgba(226,232,240,0.82)";
+        g.font = '600 30px "JetBrains Mono", monospace';
+        g.fillText(subLine, 64, H - 56, maxW);
+      }
+    }
+  }
+  function setCoverStatus(msg, cls = "") {
+    const el = $("#cover-status"); if (!el) return;
+    el.textContent = msg || "";
+    el.className = "cover-status" + (cls ? " " + cls : "");
+  }
+  function openCoverStudio(tr) {
+    covTrack = tr;
+    covAiImg = null;
+    covSeed = hashStr((tr.name || "") + String(Date.now() & 0xff));
+    covMode = "song";
+    covTheme = "auto";
+    seg("#cover-mode", "cmode", covMode);
+    $$("#cover-themes button").forEach((b) => b.classList.toggle("on", b.dataset.ctheme === covTheme));
+    $("#cover-text").checked = true;
+    $("#cover-song").textContent = `${tr.title || tr.name}${tr.duration_sec ? " · " + mmss(tr.duration_sec) : ""}`;
+    setCoverStatus("");
+    if (tr.cover_url) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => { covAiImg = img; drawCoverCanvas(); };
+      img.onerror = () => { covAiImg = null; drawCoverCanvas(); };
+      img.src = rel(tr.cover_url);
+    } else {
+      drawCoverCanvas();
+    }
+    const d = $("#cover-dlg");
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+  $("#cover-close").addEventListener("click", () => $("#cover-dlg").close());
+  $("#cover-mode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cmode]"); if (!b) return;
+    covMode = b.dataset.cmode;
+    seg("#cover-mode", "cmode", covMode);
+    if (covMode === "general") $("#cover-text").checked = false;
+    else $("#cover-text").checked = true;
+    covAiImg = null;
+    drawCoverCanvas();
+  });
+  $("#cover-themes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ctheme]"); if (!b) return;
+    covTheme = b.dataset.ctheme;
+    $$("#cover-themes button").forEach((x) => x.classList.toggle("on", x.dataset.ctheme === covTheme));
+    covAiImg = null;
+    drawCoverCanvas();
+  });
+  $("#cover-text").addEventListener("change", drawCoverCanvas);
+  $("#cover-rand").addEventListener("click", () => {
+    covAiImg = null;
+    covSeed = (Math.random() * 0xffffffff) >>> 0;
+    setCoverStatus("");
+    drawCoverCanvas();
+  });
+  $("#cover-dl").addEventListener("click", () => {
+    if (!covTrack) return;
+    const a = document.createElement("a");
+    a.href = $("#cover-canvas").toDataURL("image/png");
+    a.download = `${(covTrack.title || covTrack.name).replace(/[^\w\u0E00-\u0E7F-]+/g, "_")}_cover.png`;
+    a.click();
+  });
+  $("#cover-save").addEventListener("click", async () => {
+    if (!covTrack) return;
+    const btn = $("#cover-save"); btn.disabled = true;
+    try {
+      const dataUrl = $("#cover-canvas").toDataURL("image/png");
+      const r = await api(`/api/library/${encodeURIComponent(covTrack.name)}/cover`, {
+        method: "POST",
+        body: JSON.stringify({ data_url: dataUrl }),
+      });
+      covTrack.cover_url = r.cover_url;
+      if (S.current && S.current.name === covTrack.name) S.current.cover_url = r.cover_url;
+      renderTracks(); renderNow();
+      setCoverStatus(`✓ ${t("coverSaved")}`, "ok");
+      toast(t("coverSaved"));
+    } catch (ex) {
+      setCoverStatus(ex.message, "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $("#cover-ai").addEventListener("click", async () => {
+    if (!covTrack) return;
+    const key = gmKey ? gmKey.value.trim() : "";
+    if (!key) { setCoverStatus(t("noKey"), "err"); return; }
+    const btn = $("#cover-ai"); btn.disabled = true;
+    setCoverStatus(t("coverGenAi"));
+    try {
+      const s = covTrack.settings || {};
+      const titleClean = (covTrack.title || covTrack.name).replace(/\s*\(v\d\)$/, "");
+      const promptText = covMode === "song"
+        ? `Square 1:1 album cover art inspired by the song "${titleClean}". Musical style: ${s.caption || "modern pop rock"}. High-end editorial photography / cinematic digital illustration, rich lighting, no text, no watermark.`
+        : `Square 1:1 aesthetic modern music album cover artwork, ${covTheme === "auto" ? "cinematic neon aurora and dreamy atmosphere" : covTheme + " artistic aesthetic"}, clean composition, high detail, no text, no watermark.`;
+      let dataUrl = "";
+      // Try Gemini native image generation model first
+      const r1 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { responseModalities: ["IMAGE"] },
+        }),
+      });
+      if (r1.ok) {
+        const j = await r1.json();
+        const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+        const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
+        if (imgPart) dataUrl = `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
+      }
+      if (!dataUrl) {
+        // Fallback to Imagen 3
+        const r2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ instances: [{ prompt: promptText }], parameters: { sampleCount: 1, aspectRatio: "1:1" } }),
+        });
+        if (r2.ok) {
+          const j2 = await r2.json();
+          const b64 = ((j2.predictions || [])[0] || {}).bytesBase64Encoded;
+          if (b64) dataUrl = `data:image/png;base64,${b64}`;
+        }
+      }
+      if (!dataUrl) throw new Error(t("coverAiFallback"));
+      await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => { covAiImg = im; drawCoverCanvas(); resolve(); };
+        im.onerror = reject;
+        im.src = dataUrl;
+      });
+      setCoverStatus(`✓ ${t("coverAiOk")}`, "ok");
+    } catch (ex) {
+      covAiImg = null;
+      covSeed = (Math.random() * 0xffffffff) >>> 0;
+      drawCoverCanvas();
+      setCoverStatus(ex.message || t("coverAiFallback"), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $("#now-cover").addEventListener("click", () => { if (S.current) openCoverStudio(S.current); });
 
   /** [🎬 ส่งเพลงเข้า AutoFlow]: master audio + song info → /RMB_AutoFlow/00_Inbox/ and an inbox_ticket via the State Broker. */
   let afTrack = null, afForce = false;
@@ -1667,13 +2014,28 @@
     const playing = !!S.current && !audio.paused;
     $("#b-play").textContent = playing ? "❚❚" : "▶";
     disc.classList.toggle("playing", playing);
-    const cur = $("#tracks .trk.current .trk-play"); if (cur) cur.textContent = playing ? "❚❚" : "▶";
+    const cur = $("#tracks .trk.current .trk-play-ov"); if (cur) cur.textContent = playing ? "❚❚" : "▶";
+  }
+  function setDiscCover(url) {
+    const lbl = $(".disc-label"); if (!lbl) return;
+    let img = lbl.querySelector(".disc-cover-img");
+    if (url) {
+      if (!img) { img = document.createElement("img"); img.className = "disc-cover-img"; img.alt = ""; lbl.prepend(img); }
+      img.src = rel(url);
+      lbl.classList.add("has-cover");
+    } else {
+      if (img) img.remove();
+      lbl.classList.remove("has-cover");
+    }
   }
   function renderNow() {
     const tr = S.current;
     if (!tr) {
       $("#now-title").textContent = t("nothingLoaded");
       $("#now-badges").innerHTML = "";
+      if ($("#now-acts")) $("#now-acts").hidden = true;
+      $("#now-autoflow").hidden = true;
+      setDiscCover(null);
       $("#disc-title").textContent = "ACE"; $("#disc-bpm").textContent = "FLASH";
       $("#t-cur").textContent = "0:00"; $("#t-dur").textContent = "0:00";
       drawWave(); return;
@@ -1682,7 +2044,9 @@
     $("#now-title").textContent = tr.title || tr.name;
     $("#now-title").title = (tr.settings || {}).caption || "";
     $("#now-badges").innerHTML = trackBadges(tr, false);
+    if ($("#now-acts")) $("#now-acts").hidden = false;
     $("#now-autoflow").hidden = false;
+    setDiscCover(tr.cover_url || null);
     $("#disc-title").textContent = (tr.title || tr.name).replace(/\s*\(v\d\)$/, "").slice(0, 34);
     $("#disc-bpm").textContent = u.bpm ? `${u.bpm} BPM` : (tr.name.split(".").pop() || "").toUpperCase();
   }

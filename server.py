@@ -585,10 +585,13 @@ def read_track(audio_path: Path) -> dict[str, Any]:
             except OSError:
                 pass
     stat = audio_path.stat()
+    cover_path = audio_path.with_suffix(".cover.png")
+    cover_url = f"/api/library/{audio_path.name}/cover?v={int(cover_path.stat().st_mtime)}" if cover_path.exists() else None
     return {
         "name": audio_path.name,
         "title": meta.get("title") or audio_path.stem,
         "url": f"/api/library/{audio_path.name}/audio",
+        "cover_url": cover_url,
         "size": stat.st_size,
         "created": meta.get("created") or datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
         "mtime": stat.st_mtime,
@@ -1419,6 +1422,46 @@ async def rename_track(name: str, payload: dict[str, str]) -> dict[str, Any]:
     return await asyncio.to_thread(apply)
 
 
+@app.get("/api/library/{name}/cover")
+async def library_cover(name: str) -> FileResponse:
+    path = safe_track_path(name)
+    cover = path.with_suffix(".cover.png")
+    if not cover.exists():
+        raise HTTPException(404, "Cover art not found")
+    return FileResponse(cover, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/library/{name}/cover")
+async def save_library_cover(name: str, payload: dict[str, str]) -> dict[str, Any]:
+    import base64
+
+    path = safe_track_path(name)
+    if not path.exists():
+        raise HTTPException(404, "Track not found")
+    raw_url = (payload.get("data_url") or "").strip()
+    if "," not in raw_url or not raw_url.startswith("data:image/"):
+        raise HTTPException(400, "Invalid image data URL")
+    b64_part = raw_url.split(",", 1)[1]
+    try:
+        img_bytes = base64.b64decode(b64_part, validate=True)
+    except Exception as exc:
+        raise HTTPException(400, f"Invalid base64 image: {exc}") from exc
+    if not img_bytes or len(img_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(400, "Cover image must be between 1 byte and 8 MB")
+
+    cover = path.with_suffix(".cover.png")
+
+    def write_cover() -> str:
+        tmp = cover.with_suffix(".png.part")
+        tmp.write_bytes(img_bytes)
+        os.replace(tmp, cover)
+        return f"/api/library/{path.name}/cover?v={int(cover.stat().st_mtime)}"
+
+    cover_url = await asyncio.to_thread(write_cover)
+    log.info("🎨 saved cover art: %s (%d KB)", cover.name, len(img_bytes) // 1024)
+    return {"ok": True, "cover_url": cover_url}
+
+
 @app.delete("/api/library/{name}")
 async def delete_track(name: str) -> dict[str, bool]:
     path = safe_track_path(name)
@@ -1431,6 +1474,9 @@ async def delete_track(name: str) -> dict[str, bool]:
         meta = path.with_suffix(".json")
         if meta.exists():
             shutil.move(str(meta), trash / meta.name)
+        cover = path.with_suffix(".cover.png")
+        if cover.exists():
+            shutil.move(str(cover), trash / cover.name)
     await asyncio.to_thread(to_trash)
     async with _fav_lock:
         favs = await asyncio.to_thread(read_favorites)

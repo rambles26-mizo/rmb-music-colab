@@ -1,8 +1,8 @@
 # BUILD STATUS
 
-**Status:** 🟢 MERGED (`main`) — Notebook live stage 1→7 + Remote Disconnect & Delete Runtime (`RMB_WEBHOOK_URL`)
-**Task:** Add `_rmb_start_cmd_poller` in `ace_music_studio.ipynb` Cell 6 so clicking **ปิดเครื่อง** on RMB Studio Control Hub flushes Drive and calls `google.colab.runtime.unassign()` (plus remote `restart_tunnel`), building on PR #7 live 1→7 telemetry
-**Branch:** `feat/hub-remote-unassign` → `main`
+**Status:** 🟢 MERGED (`main`) — Track List 2-row UI fix + Album Cover Art Studio (1024×1024 + Gemini AI) + Hub Remote Disconnect
+**Task:** Redesign Generated Tracks cards to a clean 2-row layout (zero squished titles/badges), add 50×50 cover art thumbnails + vinyl cover display, and build Album Cover Studio (song-themed & general procedural art + optional Gemini AI image generation + `GET/POST /api/library/{name}/cover` saving `<stem>.cover.png` to Google Drive)
+**Branch:** `feat/music-ui-layout-and-cover-art` → `main`
 **Previous task:** Blank status UI / proxy fix (🟢 merged, PR #5 & #6) · P7 Drive migration (🟢 merged, PR #4)
 
 ## Blank status UI behind trycloudflare / Colab proxy (this round)
