@@ -69,6 +69,7 @@
       deleted: "Moved to .trash on Drive", cancel: "Cancel", interrupted: "Render stopped", nothingRunning: "Nothing is rendering",
       st_queued: "QUEUED", st_running: "RENDERING", st_saving: "SAVING", st_done: "DONE", st_error: "ERROR", st_cancelled: "CANCELLED",
       free: "free", running: "running", pending: "pending", load: "load", copied: "Log copied", logConnected: "live log connected",
+      nbOld: "This Colab notebook copy is old: open ace_music_studio.ipynb again from GitHub and run cells 1 → 6 (old cell 6 = Colab proxy link 404, no tunnel DNS check)",
       noServer: "STUDIO SERVER UNREACHABLE", connLost: "Cannot reach the studio server", connBack: "Studio server reachable again",
       netError: "network error (tunnel down, DNS not ready or server stopped)", netTimeout: "no answer in time",
       proxyNotFound: "from the proxy: link is stale or points to the wrong port; re-run Colab cell 6 and use the new link",
@@ -156,6 +157,7 @@
       deleted: "ย้ายไป .trash บน Drive แล้ว", cancel: "ยกเลิก", interrupted: "หยุดเรนเดอร์แล้ว", nothingRunning: "ไม่มีงานที่กำลังเรนเดอร์",
       st_queued: "รอคิว", st_running: "กำลังเรนเดอร์", st_saving: "กำลังบันทึก", st_done: "เสร็จ", st_error: "ผิดพลาด", st_cancelled: "ยกเลิก",
       free: "ว่าง", running: "กำลังทำ", pending: "รอ", load: "โหลด", copied: "คัดลอก Log แล้ว", logConnected: "เชื่อม Log สดแล้ว",
+      nbOld: "โน้ตบุ๊ก Colab ที่เปิดอยู่เป็นสำเนาเก่า: เปิด ace_music_studio.ipynb ใหม่จาก GitHub แล้วรันช่อง 1 → 6 (ช่อง 6 เก่า = ลิงก์ Colab proxy ขึ้น 404 และไม่รอ DNS ของ tunnel)",
       noServer: "ติดต่อเซิร์ฟเวอร์ไม่ได้", connLost: "ติดต่อเซิร์ฟเวอร์ Studio ไม่ได้", connBack: "ติดต่อเซิร์ฟเวอร์ Studio ได้อีกครั้ง",
       netError: "เครือข่ายผิดพลาด (tunnel หลุด, DNS ยังไม่พร้อม หรือเซิร์ฟเวอร์หยุด)", netTimeout: "ไม่ตอบภายในเวลา",
       proxyNotFound: "จาก proxy: ลิงก์เก่าหรือชี้ผิดพอร์ต ให้รันเซลล์ 6 ใน Colab ใหม่แล้วใช้ลิงก์ใหม่",
@@ -307,7 +309,8 @@
     const timer = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
     let res, text;
     try {
-      res = await fetch(rel(path), { headers: { "Content-Type": "application/json" }, cache: "no-store", ...(ctl ? { signal: ctl.signal } : {}), ...rest });
+      // credentials: send the Colab proxy's Google sign-in cookie (harmless on trycloudflare / same origin)
+      res = await fetch(rel(path), { headers: { "Content-Type": "application/json" }, cache: "no-store", credentials: "include", ...(ctl ? { signal: ctl.signal } : {}), ...rest });
       text = await res.text();
     } catch (ex) {
       const msg = ex && ex.name === "AbortError" ? `${t("netTimeout")} (${Math.round(timeout / 1000)} s) · ${path}` : `${t("netError")} · ${path}`;
@@ -1200,6 +1203,11 @@
   }
   async function checkHealth() {
     try { S.health = await api("/api/health"); } catch (ex) { S.health = { comfy: false, error: ex.message }; }
+    if (S.health && S.health.notebook_ok === false && !S.nbWarned) {
+      S.nbWarned = true;
+      const m = `${t("nbOld")} (${S.health.notebook_rev || "—"} < ${S.health.notebook_rev_min})`;
+      localLog("studio", "error", m); toast(m, true);
+    }
     if (S.health) {
       $("#ckpt-name").textContent = S.health.checkpoint ? `#1 ${S.health.checkpoint}` : "";
       if (S.health.output_dir) $("#lib-path").textContent = S.health.output_dir;
@@ -1368,7 +1376,7 @@
     try { if (logES) logES.close(); } catch { /* ignore */ }
     let first = true;
     S.logMode = "sse";
-    logES = new EventSource(rel("/api/logs/stream?backlog=200"));
+    logES = new EventSource(rel("/api/logs/stream?backlog=200"), { withCredentials: true });
     logES.onopen = () => { if (first) { localLog("studio", "info", t("logConnected")); first = false; } };
     logES.onmessage = (ev) => { try { const item = JSON.parse(ev.data); logGotData = true; logSseErrors = 0; addLog(item); noteLogT(item); } catch { /* ignore */ } };
     logES.onerror = () => {
