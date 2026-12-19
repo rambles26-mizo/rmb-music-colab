@@ -119,3 +119,5 @@ The CU ledger needs nothing extra. It uses `/content/drive/MyDrive/ComfyUI/colab
 ## Notes
 - Colab has no API for the real CU balance, so the ledger estimates it from VM uptime × GPU rate. Set it to match Colab → Resources from the badge.
 - The Gemini light reflects the key saved in the browser for the AI Composer. The key never goes to the server.
+
+- **2026-12-19 (Hub HW Telemetry):** Added lightweight 18-second live CPU/GPU/VRAM/RAM/Disk telemetry reporting (`event=telemetry` in `ace_music_studio.ipynb`) for RMB Studio Control Hub active hardware monitors (zero extra threads, no change to Classic/Manual behavior).
