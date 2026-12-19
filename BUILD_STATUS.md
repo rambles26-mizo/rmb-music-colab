@@ -1,9 +1,9 @@
 # BUILD STATUS
 
-**Status:** 🟡 IN_REVIEW → merge into `main` (asked for by the user)
-**Task:** Blank status lights / empty Monitor, trycloudflare `NXDOMAIN`, Colab proxy `404`: check and finish the fix
-**Branch:** `claude/project-thread-o24r8b` → `main`
-**Previous task:** RMB Studio v3 · P7 Drive migration (🟢 merged, PR #4) · proxy / blank UI fix (🟢 merged, PR #5)
+**Status:** 🟢 MERGED (`main`) — Notebook live stage 1→7 reporting (`RMB_WEBHOOK_URL`) + PR #6 proxy/cookie fix
+**Task:** Add non-blocking `_rmb_hub_ping` live startup stage telemetry (`gpu → drive → code → comfy → studio → tunnel → ready`) in `ace_music_studio.ipynb` so running `▶ Run all` updates RMB Studio Control Hub automatically (silent no-op when `RMB_WEBHOOK_URL` secret is unset)
+**Branch:** `feat/hub-stage-telemetry` → `main`
+**Previous task:** Blank status UI / proxy fix (🟢 merged, PR #5 & #6) · P7 Drive migration (🟢 merged, PR #4)
 
 ## Blank status UI behind trycloudflare / Colab proxy (this round)
 Causes (traced in code and reproduced):
