@@ -49,6 +49,14 @@ ok("location.host}/ws" not in app_js and 'EventSource("/api' not in app_js,
    "app.js: no host-root WebSocket / SSE URLs")
 ok("fetch(rel(path)" in app_js, "app.js: API calls are relative to the page")
 ok("startLogPolling" in app_js, "app.js: live log falls back to HTTP polling")
+ok('credentials: "include"' in app_js and "withCredentials: true" in app_js,
+   "app.js: API fetch + live log send the Colab proxy sign-in cookie")
+nb = json.loads((ROOT / "ace_music_studio.ipynb").read_text(encoding="utf-8"))
+cells = ["".join(c["source"]) for c in nb["cells"]]
+rev = re.search(r'NOTEBOOK_REV = "([0-9-]+)"', cells[1])
+srv = (ROOT / "server.py").read_text(encoding="utf-8")
+ok(rev and f'NOTEBOOK_REV_MIN = "{rev.group(1)}"' in srv and "RMB_NOTEBOOK_REV=" in cells[6] and "NOTEBOOK_REV" in cells[3],
+   "notebook: cell 1 NOTEBOOK_REV = server NOTEBOOK_REV_MIN, cell 3 compares with GitHub, cell 6 passes it")
 
 # ---- live server
 tmp = Path(tempfile.mkdtemp())
@@ -94,6 +102,10 @@ try:
     ok(st == 200 and hdr.get("cache-control") == "no-cache", "app.js is sent with Cache-Control: no-cache")
     st, hdr, _, _ = get(base + "/")
     ok(st == 200 and hdr.get("cache-control") == "no-cache", "/ (index.html) is sent with Cache-Control: no-cache")
+    st, _, body, _ = get(base + "/api/ping")
+    ok(json.loads(body)["notebook_ok"] is False, "no RMB_NOTEBOOK_REV (old notebook copy) → notebook_ok false")
+    st, _, body, _ = get(base + "/api/logs?limit=200")
+    ok(b"notebook copy is older" in body, "old notebook copy → warning in the live log")
     st, _, body, dt = get(base + "/api/stats")
     ok(st == 200 and json.loads(body)["comfy"] is False and dt < 8, "/api/stats reports ComfyUI down instead of hanging")
 finally:

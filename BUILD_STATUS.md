@@ -1,11 +1,58 @@
 # BUILD STATUS
 
-**Status:** 🟡 IN_REVIEW
-**Task:** RMB Studio v3 · P7 Drive migration: `RMB_AutoFlow` renamed in place to `RMB_Studio`
-**Branch:** `claude/project-thread-hiej7r` → PR into `main`
-**Previous task:** RMB AutoFlow phase 4: [🎬 ส่งเพลงเข้า AutoFlow] button (🟢 merged)
+**Status:** 🟡 IN_REVIEW → merge into `main` (asked for by the user)
+**Task:** Blank status lights / empty Monitor, trycloudflare `NXDOMAIN`, Colab proxy `404`: check and finish the fix
+**Branch:** `claude/project-thread-o24r8b` → `main`
+**Previous task:** RMB Studio v3 · P7 Drive migration (🟢 merged, PR #4) · proxy / blank UI fix (🟢 merged, PR #5)
 
-## RMB Studio v3 · P7 Drive migration (this PR)
+## Blank status UI behind trycloudflare / Colab proxy (this round)
+Causes (traced in code and reproduced):
+- **Old code, fixed by PR #5:**
+  - `app.js` crashed at start-up because the AutoFlow `<dialog>` came after the scripts. Boot never ran, so there was no HUD, no stats and no log, and `hud.js` quit too. Fixed with `defer`.
+  - `/api/library` blocked the event loop while it read Drive and ran ffprobe.
+  - The tunnel link was shown before its DNS existed, so browsers cached `NXDOMAIN`.
+- **The Colab proxy `404 page not found` in a new tab comes from Colab, not this server:**
+  - That is the plain-text Go 404 of Colab's proxy. FastAPI answers JSON.
+  - The proxy's Google sign-in lives in the notebook frame, and storage partitioning keeps it out of other tabs.
+  - Cell 6 embeds the studio with `serve_kernel_port_as_iframe` instead.
+- **Why the symptoms can stay after a pull:**
+  - Cells 1–6 run from the Colab copy of the notebook, not from the repo.
+  - Cell 3 pulls new server and UI code, but an old copy still runs the old cell 6. That cell shows an unchecked tunnel link and a "Fallback (Colab proxy)" link that 404s.
+
+Changes:
+- [x] `app.js`: `credentials: "include"` on every studio API `fetch`, and `withCredentials` on the live-log `EventSource`. Gemini calls to Google stay without credentials, as CORS needs.
+- [x] Notebook version stamp:
+  - Cell 1 sets `NOTEBOOK_REV = "2026-12-19"`.
+  - Cell 3 compares it with the notebook on GitHub after the pull and shows an orange "open it again from GitHub" note.
+  - Cell 6 passes `RMB_NOTEBOOK_REV` to the server.
+- [x] `server.py`:
+  - `/api/ping`, `/healthz` and `/api/health` report `notebook_ok`.
+  - An old or missing rev puts a warning in the live log at start.
+  - The UI shows it as a red line in Monitor & Live Log plus a toast.
+- [x] Checked again, already on main from PR #5:
+  - page-relative API, WS and SSE URLs; `wss://` on https pages;
+  - request timeouts with clear errors in Monitor;
+  - SSE falls back to HTTP polling, and the HUD and stats poll over HTTP;
+  - cell 6 waits for public DNS (DoH) and `/healthz` through the tunnel before showing the link.
+
+### Tests
+- `tests/test_server_proxy.py` ALL OK (16, 4 new).
+- These existing tests still pass:
+
+  | Test | Checks |
+  |---|---|
+  | `test_autoflow_send` | 21 |
+  | `test_cu_ledger` | 14 |
+  | `test_music_handoff` | 35 |
+
+- Playwright, at 1440×900, against the real server with ComfyUI down:
+  - The top bar shows Drive 🟢, ComfyUI / GPU 🔴, CU 387.08 and KB/s.
+  - Monitor shows GPU / RAM / Drive / Engine values, a red banner and live log lines.
+  - Without `RMB_NOTEBOOK_REV` the old-notebook warning shows. With it set, no warning shows.
+  - No JS errors.
+- Not yet tested on a real Colab L4.
+
+## RMB Studio v3 · P7 Drive migration
 - [x] `autoflow_send.autoflow_root()`: `RMB_STUDIO_ROOT` → `RMB_AUTOFLOW_ROOT` → the renamed sibling (`RMB_Studio` / `RMB_AutoFlow`) → `MyDrive/RMB_Studio` → `MyDrive/RMB_AutoFlow`. An old env value that names `RMB_AutoFlow` still finds `RMB_Studio` after the rename; any other missing path stays as given, so the 503 hint is unchanged
 - [x] `music_handoff.handoff_dir()`: songs keep going to `RMB_Video_Source/refmods/from_music/` while `refmods/` exists (the default). Only after rmb-video-colab `tools/migrate_layout.py --move-manual` moved it do they go to `RMB_Studio/00_Assets_Clone/from_music/`, the same file names, so Video Studio's @ menu is unchanged
 - [x] Notebook cell 6 sets `RMB_AUTOFLOW_ROOT` and `RMB_STUDIO_ROOT` to whichever of `MyDrive/RMB_Studio` / `MyDrive/RMB_AutoFlow` exists

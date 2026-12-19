@@ -949,6 +949,10 @@ async def lifespan(_: FastAPI):
         log.warning("cannot create output dir %s: %s", OUTPUT_DIR, exc)
     hub.loop = asyncio.get_running_loop()
     log.info("ComfyUI: %s | library: %s | video bridge: %s", COMFY_URL, OUTPUT_DIR, music_handoff.handoff_dir(VIDEO_DIR))
+    if not NOTEBOOK_OK:
+        log.warning("Colab notebook copy is older than this code (notebook %s, needs %s): open ace_music_studio.ipynb "
+                    "again from GitHub (File → Open notebook → GitHub), then run cells 1 → 6. The old cell 6 lacks the "
+                    "tunnel DNS check and its Colab proxy link answers 404.", NOTEBOOK_REV or "none", NOTEBOOK_REV_MIN)
     pump = asyncio.create_task(comfy_log_pump())
     idler = asyncio.create_task(idle_free_loop())
     tele = asyncio.create_task(telemetry_loop())
@@ -965,6 +969,12 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="ACE Music Flash Studio", version="1.0.0", lifespan=lifespan)
 STARTED_AT = time.time()
+# Cell 6 of ace_music_studio.ipynb passes RMB_NOTEBOOK_REV. A Colab copy of the notebook older than this
+# (no value, or an older date) still runs the old cell 6 even after cell 3 pulled new code: old tunnel checks,
+# and a Colab proxy link that answers "404 page not found" in a new tab. The studio says so in its live log.
+NOTEBOOK_REV_MIN = "2026-12-19"
+NOTEBOOK_REV = os.environ.get("RMB_NOTEBOOK_REV", "").strip()
+NOTEBOOK_OK = NOTEBOOK_REV >= NOTEBOOK_REV_MIN
 
 
 @app.middleware("http")
@@ -983,7 +993,8 @@ async def no_stale_ui(request, call_next):
 @app.api_route("/healthz", methods=["GET", "HEAD"])
 async def ping() -> dict[str, Any]:
     """Instant liveness check (no ComfyUI, no Drive): used by the Colab cell to test the public link."""
-    return {"ok": True, "app": "rmb-ace-music-flash", "uptime": round(time.time() - STARTED_AT, 1)}
+    return {"ok": True, "app": "rmb-ace-music-flash", "uptime": round(time.time() - STARTED_AT, 1),
+            "notebook_rev": NOTEBOOK_REV or None, "notebook_ok": NOTEBOOK_OK}
 
 
 @app.get("/api/health")
@@ -991,7 +1002,9 @@ async def health() -> dict[str, Any]:
     info: dict[str, Any] = {"comfy_url": COMFY_URL, "output_dir": str(OUTPUT_DIR),
                             "checkpoint": CHECKPOINT, "comfy": False, "checkpoint_found": None,
                             "video_dir": str(VIDEO_DIR), "drive_root": str(DRIVE_ROOT),
-                            "music_handoff_dir": str(music_handoff.handoff_dir(VIDEO_DIR))}
+                            "music_handoff_dir": str(music_handoff.handoff_dir(VIDEO_DIR)),
+                            "notebook_rev": NOTEBOOK_REV or None, "notebook_ok": NOTEBOOK_OK,
+                            "notebook_rev_min": NOTEBOOK_REV_MIN}
     try:
         stats = await comfy_get("/system_stats", timeout=STATUS_TIMEOUT)
         info["comfy"] = True
