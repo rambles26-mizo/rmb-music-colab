@@ -1,8 +1,8 @@
 # BUILD STATUS
 
-**Status:** 🟢 MERGED (`main`) — Notebook live stage 1→7 reporting (`RMB_WEBHOOK_URL`) + PR #6 proxy/cookie fix
-**Task:** Add non-blocking `_rmb_hub_ping` live startup stage telemetry (`gpu → drive → code → comfy → studio → tunnel → ready`) in `ace_music_studio.ipynb` so running `▶ Run all` updates RMB Studio Control Hub automatically (silent no-op when `RMB_WEBHOOK_URL` secret is unset)
-**Branch:** `feat/hub-stage-telemetry` → `main`
+**Status:** 🟢 MERGED (`main`) — Notebook live stage 1→7 + Remote Disconnect & Delete Runtime (`RMB_WEBHOOK_URL`)
+**Task:** Add `_rmb_start_cmd_poller` in `ace_music_studio.ipynb` Cell 6 so clicking **ปิดเครื่อง** on RMB Studio Control Hub flushes Drive and calls `google.colab.runtime.unassign()` (plus remote `restart_tunnel`), building on PR #7 live 1→7 telemetry
+**Branch:** `feat/hub-remote-unassign` → `main`
 **Previous task:** Blank status UI / proxy fix (🟢 merged, PR #5 & #6) · P7 Drive migration (🟢 merged, PR #4)
 
 ## Blank status UI behind trycloudflare / Colab proxy (this round)
